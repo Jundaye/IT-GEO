@@ -20,10 +20,13 @@
   화면 두 가지 (가운데 동그라미 버튼으로 바꾼다, 마지막 선택은 브라우저에 기억) :
     리스트 크게 (기본, .list-wide) = 넓은 리스트(구분 · 취약 요인 · 취약 가구까지) + 작은 지도(약도) + 지도 아래 경로 카드
     지도 크게   (.map-wide)       = 좁은 리스트 + 큰 지도 + 지도 위에 뜬 경로 카드
+  이 화면은 저장된 리스트만 보여 준다. 새로 만드는 일(추천받기 · 직접 고르기)은 [+ 새 현장확인 리스트] 의 만들기 화면에서 한다.
 --%>
 <div class="page">
   <div class="page-head"><h1>현장 확인 리스트</h1></div>
   <c:if test="${not empty msg}"><div class="flash"><c:out value="${msg}"/></div></c:if>
+  <%-- 추천 리스트를 저장하고 넘어왔을 때의 안내 (아래 스크립트가 채운다) --%>
+  <div class="flash" id="flSavedFlash" role="status" hidden></div>
 
   <div class="page-head fl-search-row" style="margin-bottom:0">
     <div class="tabs" style="margin-bottom:0;border:0">
@@ -52,7 +55,7 @@
 
 
         <c:forEach var="f" items="${list}">
-          <c:set var="st" value="${f.doneCnt == 0 ? 'todo' : (f.doneCnt >= f.itemCnt ? 'done' : 'doing')}"/>
+          <c:set var="st" value="${f.stage}"/>
           <div class="fx-card" data-id="${f.surveyId}" data-sgg="${empty f.items ? f.sggCd : f.items[0].sggCd}"
                data-mode="${empty f.moveMode ? 'walk' : fn:toLowerCase(f.moveMode)}" data-title="<c:out value='${f.title}'/>">
             <div class="fx-row">
@@ -68,6 +71,8 @@
 
             <div class="fx-body">
               <div class="fx-cap"><c:out value="${f.title}"/> · 건물 ${f.itemCnt}곳 · 방문 순서</div>
+              <%-- 방문일 : 업무 캘린더에 넣은 날짜가 있으면 아래 스크립트가 채운다 (api/field/schedule.do) --%>
+              <div class="fx-cap fx-date" hidden></div>
               <c:forEach var="it" items="${f.items}" varStatus="s">
                 <div class="fx-item" data-lat="${it.lat}" data-lng="${it.lng}" data-km="${it.legKm}"
                      data-order="${it.visitOrder == null ? s.index + 1 : it.visitOrder}" data-checked="${it.checked}" data-title="<c:out value='${it.title}'/>">
@@ -82,11 +87,14 @@
                   <div class="sc"><b>${it.score}</b><small>취약도</small><c:choose><c:when test="${it.scoreModel == 'b'}"><small class="tag-model b" title="점수 모델 B 환산 점수로 저장 (80점 이상 = 우선확인 후보)">B 환산</small></c:when><c:when test="${scoreModelB}"><small class="tag-model" title="산식 정보 없이 저장된 기존 점수. 지금 화면의 환산 점수와 기준이 다를 수 있습니다">기존</small></c:when></c:choose></div>
                   <div class="ck">
                     <c:choose>
-                      <c:when test="${it.checked}"><span class="badge done">확인 완료</span></c:when>
+                      <c:when test="${it.checked}"><span class="badge done"><c:out value="${it.outcomeLabel}"/></span></c:when>
                       <c:otherwise>
-                        <form method="post" action="${ctx}/fieldcheck.do">
+                        <%-- 부재 · 거부 · 보류로 끝난 건물 : 결과를 보여 주고, 다시 가서 확인하면 누를 수 있게 버튼은 남긴다 --%>
+                        <c:if test="${not empty it.outcomeLabel}"><span class="badge doing"><c:out value="${it.outcomeLabel}"/></span></c:if>
+                        <%-- 이 버튼은 누르는 즉시 방문 결과를 면담(MET)으로 저장한다 (fieldcheck.do). 그래서 이름을 하는 일대로 쓰고, 저장 전에 한 번 묻는다 --%>
+                        <form method="post" action="${ctx}/fieldcheck.do" class="fx-check" data-title="<c:out value='${it.title}'/>">
                           <input type="hidden" name="planId" value="${it.planId}"><input type="hidden" name="listId" value="${f.surveyId}">
-                          <button type="submit" class="btn btn-line btn-sm">확인 완료</button>
+                          <button type="submit" class="btn btn-line btn-sm" title="이 건물을 면담한 것으로 기록합니다 (확인 완료)">면담 완료</button>
                         </form>
                       </c:otherwise>
                     </c:choose>
@@ -97,7 +105,7 @@
               <div class="fx-foot">
                 <a class="btn btn-line btn-sm" href="${ctx}/fieldedit.do?listId=${f.surveyId}">편집</a>
                 <c:choose>
-                  <c:when test="${f.doneCnt > 0}"><button type="button" class="btn btn-line btn-sm fx-del" disabled title="현장 확인 기록이 있는 리스트는 건물 확인 이력을 지키기 위해 삭제할 수 없습니다">리스트 삭제</button></c:when>
+                  <c:when test="${f.visitedCnt > 0}"><button type="button" class="btn btn-line btn-sm fx-del" disabled title="현장 확인 기록이 있는 리스트는 건물 확인 이력을 지키기 위해 삭제할 수 없습니다">리스트 삭제</button></c:when>
                   <c:otherwise><button type="button" class="btn btn-line btn-sm fx-del" data-id="${f.surveyId}" data-title="<c:out value='${f.title}'/>">리스트 삭제</button></c:otherwise>
                 </c:choose>
               </div>
@@ -417,6 +425,78 @@
       $('#flDeleteId').val($(this).data('id'));
       $('#flDeleteForm').trigger('submit');
     });
+
+    /* [면담 완료] : 누르면 바로 방문 결과가 면담으로 저장되므로 저장 전에 한 번 묻는다 (저장 처리 자체는 예전 그대로 fieldcheck.do) */
+    $('.fx-check').on('submit', function (e) {
+      var form = this;
+      if ($(form).data('confirmed')) return;
+      e.preventDefault();
+      Common.dialog({
+        title: '면담 완료로 기록할까요?',
+        html: '<b>' + Common.esc($(form).data('title')) + '</b><br>방문 결과가 <b>면담</b>으로 바로 저장되고, 이 건물은 확인 완료가 됩니다.<br>'
+          + '<small>부재 · 거부 · 기타 결과는 건물 이름을 눌러 [현장 확인 결과 입력]에서 기록합니다.</small>',
+        okText: '면담 완료로 기록'
+      }).done(function (ok) {
+        if (!ok) return;
+        $(form).data('confirmed', true);
+        form.submit();
+      });
+    });
+
+    /* 방문일 : 업무 캘린더에 넣은 날짜를 펼친 리스트에 보여 준다 (달력이 쓰는 일정 API 를 읽기만 한다).
+       일정 API 는 한 번에 두 달까지만 주므로, 지난 두 달과 앞으로 두 달을 나눠 읽는다. 그 밖의 날짜에 잡힌 일정은 여기에 나오지 않는다 */
+    var DOW = ['일', '월', '화', '수', '목', '금', '토'], SCHEDULE_SPAN_DAYS = 60;
+    function dayLabel(text) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text || '');
+      if (!m) return '';
+      var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')';
+    }
+    function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function daysFromToday(n) { var d = new Date(); d.setDate(d.getDate() + n); return d; }
+    function readSchedule(fromDay, toDay) {
+      return $.getJSON(Common.url('api/field/schedule.do'), { start: ymd(daysFromToday(fromDay)), end: ymd(daysFromToday(toDay)) });
+    }
+    function showVisitDates() {
+      if (!$('.fx-card').length) return;
+      var daysBySurvey = {};
+      function collect(events) {
+        (events || []).forEach(function (ev) {
+          var days = daysBySurvey[ev.surveyId] = daysBySurvey[ev.surveyId] || [];
+          if (days.indexOf(ev.start) < 0) days.push(ev.start);
+        });
+      }
+      function render() {
+        $('.fx-card').each(function () {
+          var days = (daysBySurvey[String($(this).data('id'))] || []).sort();
+          if (!days.length) return;
+          $(this).find('.fx-date').text('방문일 ' + days.map(dayLabel).join(', ') + ' · 업무 캘린더에 등록됨').prop('hidden', false);
+        });
+      }
+      readSchedule(-SCHEDULE_SPAN_DAYS, 0).done(collect).always(function () {
+        readSchedule(0, SCHEDULE_SPAN_DAYS).done(collect).always(render);
+      });
+    }
+    showVisitDates();
+
+    /* 추천 리스트를 저장하고 넘어온 직후 : 실제로 만들어진 리스트 이름으로 안내한다 (field-recommend.js 가 남긴 표시를 한 번 읽고 지운다) */
+    (function showSavedFlash() {
+      var saved = null;
+      try {
+        saved = JSON.parse(sessionStorage.getItem('itgeo.fieldlist.saved') || 'null');
+        sessionStorage.removeItem('itgeo.fieldlist.saved');
+      } catch (error) { saved = null; }
+      if (!saved || String(saved.surveyId) !== String(window.FX_OPEN)) return;
+      var $card = $('.fx-card[data-id="' + saved.surveyId + '"]');
+      if (!$card.length) return;
+      /* 방금 저장한 리스트는 맨 위에 둔다. 서버 정렬(최근 수정 순)로도 보통 맨 위지만, 수정 시각이 지금보다 뒤인 리스트가 있으면 그 아래로 가기 때문이다 */
+      var $top = $('.fx-card').first();
+      if ($top[0] !== $card[0]) $card.insertBefore($top);
+      var name = '「' + String($card.data('title')) + '」';
+      $('#flSavedFlash').text(saved.already
+        ? '이미 저장한 추천입니다. ' + name + ' 리스트를 열었습니다.'
+        : name + ' 리스트를 저장했습니다. ' + saved.dateLabel + ' 업무 캘린더에도 넣었습니다.').prop('hidden', false);
+    })();
 
     /* 처음 : ?open= 의 리스트, 없으면 첫 리스트를 펼친다 */
     var $first = window.FX_OPEN ? $('.fx-card[data-id="' + window.FX_OPEN + '"]') : $();

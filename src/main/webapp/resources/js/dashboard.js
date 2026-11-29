@@ -88,7 +88,9 @@ $(function () {
   /* ================= ③ ④ 하루 일정 ================= */
   var dayList = D.schedules || [];
 
-  var RESULT = { MET: ['확인 완료', 'done'], OTHER: ['확인 완료', 'done'], ABSENT: ['부재', 'absent'], REFUSED: ['거부', 'absent'] };
+  /* 확인 결과 배지 : 완료인지 아닌지와 글자는 서버가 정해서 준다 (checkOutcome · checkLabel · checkDone, 공통 규칙 = mapper-status.xml).
+     여기서는 방문 결과 값을 다시 해석하지 않는다. 배지가 좁아서 "부재 · 재방문 필요"만 "부재"로 줄여 쓴다 */
+  var SHORT_LABEL = { ABSENT: '부재', REFUSED: '거부', HOLD: '보류' };
   var ICO_VISIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   var ICO_RE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -110,9 +112,13 @@ $(function () {
     var nextDone = false, cntDone = 0, cntAbsent = 0, remain = 0, html = '', group = null;
 
     dayList.forEach(function (s) {
-      var res = s.checkResult && RESULT[s.checkResult];
-      var badge, cls, past = !!res || isPast;
-      if (res) { badge = res[0]; cls = res[1]; if (cls === 'done') cntDone++; else cntAbsent++; }
+      var res = !!s.checkOutcome;
+      var badge, cls, past = res || isPast;
+      if (res) {
+        badge = SHORT_LABEL[s.checkOutcome] || s.checkLabel;
+        cls = s.checkDone ? 'done' : 'absent';
+        if (s.checkDone) cntDone++; else cntAbsent++;
+      }
       else if (isToday && !nextDone) { badge = '다음'; cls = 'next'; nextDone = true; }
       else if (isPast) { badge = '미확인'; cls = 'unchecked'; }
       else if (s.schedType === 'REVISIT') { badge = '재방문'; cls = 'revisit'; }
@@ -130,7 +136,7 @@ $(function () {
     $('#daySub').text(label + (isToday ? ' · ' + remain + '곳 남음' : ' · ' + dayList.length + '곳'));
     var cnt = [];
     if (cntDone) cnt.push('확인 완료 ' + cntDone);
-    if (cntAbsent) cnt.push('부재 ' + cntAbsent);
+    if (cntAbsent) cnt.push('미완료(부재 · 거부 · 보류) ' + cntAbsent);
     $('#dayCount').text(cnt.join(' · '));
     $('#backToday').prop('hidden', isToday);
 

@@ -25,12 +25,13 @@ public class ArchiveRowTO {
 	private String factorText;      // 현재 기본 기준으로 계산한 요인 ("지하층 · 노후")
 	private int priorityRank;       // 내 보관함 안 점수 순위 (우선순위 추정)
 	private String status;          // TODO | DOING | DONE (statusExpr)
+	private String outcome;         // 건물의 현재 상태 코드 : NONE | DONE | REVISIT_DONE | ABSENT | REFUSED | HOLD (mapper-status.outcome)
 	private String savedAt;         // evaluated_at (yyyy-MM-dd)
 	private String scenKey;         // 저장할 때 쓴 가중치 시나리오 : base | rain | heat | cold | custom (mapper-archive.scenExpr)
 	private String scenBase;        // custom 일 때 어느 프리셋에서 고쳤는지 (criteria.scenario)
 	private Long surveyId;          // 담긴 현장확인 리스트 (있으면)
 	private String surveyTitle;
-	private String checkedAt;       // 확인 완료일 (DONE 일 때)
+	private String checkedAt;       // 가장 최근 조사 기록을 남긴 날 (방문 결과와 상관없음)
 
 	/** 구분 칸 글자 (지도 왼쪽 위 시나리오 버튼 이름과 같게 : map-config.js SCENARIOS) */
 	public String getScenLabel() {
@@ -56,6 +57,11 @@ public class ArchiveRowTO {
 
 	public String getStatusLabel() {
 		try { return itgeo.common.WorkStatus.valueOf(status).getLabel(); } catch (Exception e) { return status; }
+	}
+
+	/** 방문 결과 글자 ("부재 · 재방문 필요" · "재방문 완료" …). 조사 기록이 없으면 "" */
+	public String getOutcomeLabel() {
+		return itgeo.common.VisitOutcome.labelOf(outcome);
 	}
 	// 저장 점수의 산식 : "b" = 점수 모델 B 환산 점수로 저장 (보관함 리스트 criteria JSON 의 model). null = 산식 정보 없이 저장된 기존 점수
 	private String scoreModel;

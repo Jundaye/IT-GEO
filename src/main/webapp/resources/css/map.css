@@ -800,3 +800,8 @@ body.dragging #pano { pointer-events: none; }   /* 손잡이를 끄는 동안 �
 .rs-split .cond-line { display: block; margin-top: 2px; }
 .rs-split .cold-seg:first-child { margin-top: 0; }
 .map-legend .info-tip { margin-left: 2px; }
+
+/* 2026-11-25 (2단계) : 방문 이력은 있지만 확인 완료가 아닌 건물 (부재 · 거부 · 보류). 확인 완료(파란색)와 구분되게 회색 */
+.kdot.vis { box-shadow: 0 0 0 2px #8d8a82, 0 0 3px rgba(0, 0, 0, .7); }
+.kpin-check.visited, .mk-check-dot.visited, .lg-check.visited { background: #8d8a82; }
+.d-checked.not-done { background: #8d8a82; }

@@ -57,9 +57,9 @@
 <%-- 리스트 정보 (이름 · 건물 수 · 완료 수 · 건물들). 화면에는 안 보이고 스크립트가 읽는다 --%>
 <div id="wcData" style="display:none">
   <c:forEach var="f" items="${lists}">
-    <div class="d-list" data-id="${f.surveyId}" data-title="<c:out value='${f.title}'/>" data-item-cnt="${f.itemCnt}" data-done-cnt="${f.doneCnt}">
+    <div class="d-list" data-id="${f.surveyId}" data-title="<c:out value='${f.title}'/>" data-item-cnt="${f.itemCnt}" data-done-cnt="${f.doneCnt}" data-stage="${f.stage}">
       <c:forEach var="it" items="${f.items}">
-        <i data-title="<c:out value='${it.title}'/>" data-addr="<c:out value='${it.addr}'/>" data-score="${it.score}" data-checked="${it.checked}" data-order="${it.visitOrder}"></i>
+        <i data-title="<c:out value='${it.title}'/>" data-addr="<c:out value='${it.addr}'/>" data-score="${it.score}" data-checked="${it.checked}" data-outcome-label="<c:out value='${it.outcomeLabel}'/>" data-order="${it.visitOrder}"></i>
       </c:forEach>
     </div>
   </c:forEach>
@@ -76,10 +76,11 @@
       var $l = $(this), id = String($l.data('id')), item = Number($l.data('itemCnt')) || 0, done = Number($l.data('doneCnt')) || 0;
       LISTS[id] = {
         id: id, title: String($l.data('title')), itemCnt: item, doneCnt: done,
-        status: done === 0 ? 'todo' : (done >= item ? 'done' : 'doing'),
+        status: String($l.data('stage') || 'todo'),          /* 조사 전 · 조사 중 · 확인 완료 : 서버(FieldListTO.getStage)가 정한 값 */
         items: $l.find('i').map(function () {
           var $i = $(this);
-          return { title: String($i.data('title')), addr: String($i.data('addr') || ''), score: $i.data('score'), checked: String($i.data('checked')) === 'true' };
+          return { title: String($i.data('title')), addr: String($i.data('addr') || ''), score: $i.data('score'), checked: String($i.data('checked')) === 'true',
+                   outcomeLabel: String($i.data('outcomeLabel') || '') };   /* 방문 결과 글자 (서버가 정함). 기록이 없으면 '' */
         }).get()
       };
       ORDER.push(id);
@@ -212,7 +213,7 @@
       var $bld = $('<div class="wc-bld">');
       L.items.forEach(function (it) {
         $bld.append($('<div class="wc-b">')
-          .append($('<div class="tx">').append($('<b>').text(it.title)).append($('<small>').text((it.addr ? it.addr + ' · ' : '') + (it.checked ? '확인 완료' : '조사 전'))))
+          .append($('<div class="tx">').append($('<b>').text(it.title)).append($('<small>').text((it.addr ? it.addr + ' · ' : '') + (it.outcomeLabel || '조사 전'))))
           .append($('<div class="sc">').append($('<b>').text(it.score)).append($('<small>').text('취약도'))));
       });
       if (!L.items.length) $bld.append($('<div class="wc-empty">').text('담긴 건물이 없습니다.'));

@@ -15,6 +15,7 @@ public class BuildingMarkerTO {
 	private String bldNm;
 	private String addr;
 	private String useNm;       // 핀 머리 그림(용도) 용
-	private boolean checked;    // 기간 안 현장 확인 기록 있음 (핀에 파란 체크 배지)
+	private boolean checked;    // 확인 완료 : 기간 안에 내 방문 이력이 있고 현재 상태가 완료 (핀에 파란 체크 배지)
+	private boolean visited;    // 방문 이력 있음 : 기간 안에 내 방문 기록이 있음 (결과와 상관없음. 완료가 아니면 회색 점 배지)
 	private String checkedAt;   // 현장 확인됨 핀일 때만 (yyyy-MM-dd)
 }

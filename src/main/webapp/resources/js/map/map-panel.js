@@ -61,7 +61,10 @@ window.MapPanel = (function () {
     /* 점수는 #dScoreTotal 한 곳 (기본 B = 환산 점수, 폭우 = 폭우 시나리오 기준 우선확인 점수, 한파 = 기본 B 점수 + #dScenNote 현장확인 표시).
        예전 #dScore 참조는 화면에 없는 요소라 지웠다 (2026-11-25) */
     renderScen(d);
-    $('#dChecked').toggle(!!b.checkedAt).text('현장 확인됨 ' + (b.checkedAt || '').slice(5));
+    /* 2026-11-25 : 내 최근 방문이 면담일 때만 "확인 완료". 방문은 했지만 부재 · 거부 · 보류면 그 상태를 그대로 적는다. 내 기록이 없으면 방문 이력만 알린다 */
+    var visitDay = (b.checkedAt || '').slice(5);
+    var visitText = b.visitDone ? '확인 완료 ' + visitDay : (b.visitOutcomeLabel ? b.visitOutcomeLabel + ' ' + visitDay : '방문 이력 ' + visitDay);
+    $('#dChecked').toggle(!!b.checkedAt).toggleClass('not-done', !b.visitDone).text(visitText);
     /* 조사 이력 보기 : 현장 방문 기록이 있을 때만 */
     setHistory(b.visitCnt > 0 ? Common.url('archivedetail.do?bldId=' + encodeURIComponent(String(b.bldId))) : null);
     var maxW = d.scoreItems.reduce(function (m, it) { return Math.max(m, it.weight || 0); }, 0);

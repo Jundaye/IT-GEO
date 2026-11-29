@@ -25,11 +25,26 @@
 	<sql id="ptLow">(CASE WHEN #{lowOn} AND b.elev_m &lt;= #{lowElev} THEN #{floodPt} / <include refid="mapper-building.floodOnCnt"/> ELSE 0 END)</sql>
 	<sql id="ptCheap">(CASE WHEN #{cheapOn} AND b.price_pct IS NOT NULL AND b.price_pct &lt;= #{cheapPct} THEN #{econPt} ELSE 0 END)</sql>
 
-	<!-- 현장 확인됨 (9단계) : 기간 안(checkedMonths 3 | 12 | 0 = 전체 | -1 = 끄기) 방문 기록이 있는 건물.
-	     건물마다 EXISTS 를 돌리면 72,961동 × 서브쿼리라 느려서, 기간 안 확인 건물(수십 동)을 먼저 뽑아 LEFT JOIN 한다 -->
-	<sql id="checkedJoin">LEFT JOIN (SELECT DISTINCT vh.bld_id FROM visit_history vh
-		WHERE #{checkedMonths} >= 0 AND (#{checkedMonths} &lt;= 0 OR vh.visited_at >= DATE_SUB(NOW(), INTERVAL #{checkedMonths} MONTH))) ch ON ch.bld_id = b.bld_id</sql>
-	<sql id="checkedExists">(ch.bld_id IS NOT NULL)</sql>
+	<!-- 현장 확인 표시 (9단계 → 2026-11-25 2단계에서 기준 정리).
+	     예전 : 기간 안에 방문 기록이 하나라도 있으면(누가 갔든, 결과가 부재 · 거부여도) "현장 확인됨".
+	     지금 : 두 가지를 따로 본다. 둘 다 로그인한 담당자(userId)의 기록 기준이고, 기간은 checkedMonths (3 | 12 | 0 = 전체 | -1 = 끄기).
+	       visited  방문 이력 있음   = 기간 안에 그 담당자의 방문 기록이 있다 (결과와 상관없음)
+	       checked  확인 완료       = 방문 이력이 있고, 그 건물의 현재 상태가 완료다 (가장 최근 방문이 면담. mapper-status.xml 공통 규칙)
+	     예) 11/4 부재 → 11/8 면담 : visited · checked 둘 다.   11/4 면담 → 11/8 부재 : visited 만 (완료로 표시하지 않는다)
+	     건물마다 서브쿼리를 돌리면 72,961동이라 느려서, 방문 이력이 있는 건물(수십 동)을 먼저 뽑아 LEFT JOIN 하고
+	     완료 여부는 그 건물들에만 계산한다 (CASE 로 ch 가 있을 때만) -->
+	<sql id="checkedJoin">LEFT JOIN (SELECT ck_v.bld_id, MAX(ck_v.visited_at) last_visited_at
+		  FROM survey_record ck_r
+		  JOIN visit_history ck_v ON ck_v.visit_id  = ck_r.visit_id
+		  JOIN survey_plan   ck_p ON ck_p.plan_id   = ck_r.plan_id
+		  JOIN survey_list   ck_l ON ck_l.survey_id = ck_p.survey_id
+		 WHERE ck_l.user_id = #{userId}
+		   AND #{checkedMonths} >= 0 AND (#{checkedMonths} &lt;= 0 OR ck_v.visited_at >= DATE_SUB(NOW(), INTERVAL #{checkedMonths} MONTH))
+		 GROUP BY ck_v.bld_id) ch ON ch.bld_id = b.bld_id</sql>
+	<sql id="visitedExists">(ch.bld_id IS NOT NULL)</sql>
+	<sql id="checkedExists">(CASE WHEN ch.bld_id IS NULL THEN 0
+	      ELSE (<include refid="mapper-status.outcome"><property name="owner" value="#{userId}"/><property name="bld" value="b.bld_id"/></include>
+	            IN <include refid="mapper-status.doneOutcomes"/>) END)</sql>
 
 	<!-- 점수 = 주거 공간 GREATEST + 건물 상태 합 + 침수 위험 합 + 경제 여건, ROUND 정수 (기본 45/20/25/10 : 반지하 + 노후 + 저지대 = 45 + 10 + 12.5 = 68).
 	     묶음 점수 #{spacePt} … = 가중치를 합 100 으로 환산한 값 (AnalysisCriteriaTO.getSpacePt) -->
@@ -129,6 +144,7 @@
 		     , IFNULL(rs.old75_cnt, 0)    old75_cnt
 		     , IFNULL(rs.severe_cnt, 0)   severe_cnt
 		     , <include refid="mapper-building.checkedExists"/> checked
+		     , <include refid="mapper-building.visitedExists"/> visited
 		  FROM building b
 		  <include refid="mapper-building.statJoin"/>
 		  <include refid="mapper-building.checkedJoin"/>
@@ -207,6 +223,7 @@
 		SELECT b.sgg_cd, AVG(b.lat) lat, AVG(b.lng) lng, COUNT(*) total
 		     , SUM(<choose><when test="modelB"><include refid="mapper-building.scoreExprB"/></when><otherwise><include refid="mapper-building.scoreExpr"/></otherwise></choose> >= #{scoreMinRaw}) risk_count
 		     , SUM(<include refid="mapper-building.checkedExists"/>) checked_cnt
+		     , SUM(<include refid="mapper-building.visitedExists"/>) visited_cnt
 		  FROM building b
 		  <include refid="mapper-building.statJoin"/>
 		  <include refid="mapper-building.checkedJoin"/>
@@ -233,6 +250,7 @@
 		     , IFNULL(AVG(CASE WHEN t.cand = 1 AND t.score >= #{scoreMinRaw} THEN t.lat END), AVG(CASE WHEN t.cand = 1 THEN t.lat END)) lat
 		     , SUM(t.cand = 1 AND t.score >= #{scoreMinRaw}) risk_count
 		     , SUM(t.checked)            checked_cnt
+		     , SUM(t.visited)            visited_cnt
 		     , MAX(CASE WHEN t.cand = 1 THEN t.score END) max_score
 		     , SUM(t.score >= #{band80Raw})                          h_red
 		     , SUM(t.score >= #{band60Raw} AND t.score &lt; #{band80Raw}) h_orange
@@ -257,7 +275,7 @@
 
 	<!-- 확대 : bbox 안 건물 핀 (점수 높은 순 · 동점 순서, 최대 limit) -->
 	<select id="getMarkerList" parameterType="itgeo.to.AnalysisCriteriaTO" resultType="itgeo.to.BuildingMarkerTO">
-		SELECT t.bld_id, t.lat, t.lng, t.score, t.bld_nm, t.addr, t.use_nm, t.vuln_hh_cnt, t.checked
+		SELECT t.bld_id, t.lat, t.lng, t.score, t.bld_nm, t.addr, t.use_nm, t.vuln_hh_cnt, t.checked, t.visited
 		  FROM (
 			<include refid="mapper-building.scoredSelect"/>
 			   AND b.lat BETWEEN #{minLat} AND #{maxLat}
@@ -267,16 +285,17 @@
 		 LIMIT #{limit}
 	</select>
 
-	<!-- 현장 확인된 건물 (visit_history, 사용자 무관). 기간 = checkedMonths. 핀 모드에서 점수 기준 아래라 핀이 없는 건물만 파란 체크 점으로 (map-marker.js) -->
+	<!-- 로그인한 담당자가 기간(checkedMonths) 안에 방문한 건물. 핀 모드에서 점수 기준 아래라 핀이 없는 건물만 작은 점으로 (map-marker.js).
+	     visited = 1 (방문 이력 있음), checked = 현재 상태가 완료일 때만 1, checked_at = 가장 최근 방문일 (2026-11-25 : 사용자 무관 · 결과 무관이던 것을 정리) -->
 	<select id="getCheckedList" parameterType="itgeo.to.AnalysisCriteriaTO" resultType="itgeo.to.BuildingMarkerTO">
-		SELECT b.bld_id, b.lat, b.lng, b.bld_nm, b.addr, 0 score, 1 checked
-		     , DATE_FORMAT(MAX(vh.visited_at), '%Y-%m-%d') checked_at
-		  FROM visit_history vh
-		  JOIN building b ON b.bld_id = vh.bld_id
-		 WHERE #{checkedMonths} >= 0
-		   AND (#{checkedMonths} &lt;= 0 OR vh.visited_at >= DATE_SUB(NOW(), INTERVAL #{checkedMonths} MONTH))
+		SELECT b.bld_id, b.lat, b.lng, b.bld_nm, b.addr, 0 score
+		     , 1 visited
+		     , <include refid="mapper-building.checkedExists"/> checked
+		     , DATE_FORMAT(ch.last_visited_at, '%Y-%m-%d') checked_at
+		  FROM building b
+		  <include refid="mapper-building.checkedJoin"/>
+		 WHERE ch.bld_id IS NOT NULL
 		   <include refid="mapper-building.areaWhere"/>
-		 GROUP BY b.bld_id, b.lat, b.lng, b.bld_nm, b.addr
 	</select>
 
 	<!-- 결과 리스트 : 건수 -->
@@ -333,6 +352,8 @@
 		     , <include refid="mapper-building.factorText"/> factor_text
 		     , (SELECT DATE_FORMAT(MAX(vh.visited_at), '%Y-%m-%d')
 		          FROM visit_history vh WHERE vh.bld_id = t.bld_id) checked_at
+		     /* 2026-11-25 : 내 기준 현재 상태 (NONE | DONE | REVISIT_DONE | ABSENT | REFUSED | HOLD). 상세 패널이 "확인 완료"와 "방문 이력"을 구분해 보여 준다 */
+		     , <include refid="mapper-status.outcome"><property name="owner" value="#{userId}"/><property name="bld" value="t.bld_id"/></include> visit_outcome
 		     , (SELECT COUNT(*) FROM vulnerability_factor f
 		          JOIN vulnerability_list l ON l.vulnerability_id = f.vulnerability_id
 		         WHERE f.bld_id = t.bld_id AND l.is_active = 1

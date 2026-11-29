@@ -74,12 +74,18 @@ window.MapMarker = (function () {
     });
     naver.maps.Event.addListener(m.mk, 'click', function () { if (handlers.onMarkClick) handlers.onMarkClick(m); });
   }
+  /* 핀 오른쪽 위 배지 (2026-11-25). 확인 완료 = 내 최근 방문이 면담일 때만 파란 ✓. 방문은 했지만 부재 · 거부 · 보류로 끝났으면 회색 점 */
+  function visitBadge(b) {
+    if (b.checked) return '<i class="kpin-check" title="확인 완료">✓</i>';
+    if (b.visited) return '<i class="kpin-check visited" title="방문 이력 있음 (확인 완료 아님)">·</i>';
+    return '';
+  }
   function drawPin(m) {
     var b = m.data, lv = levelOf(b.score), sel = b.bldId === selectedId;
     var title = (b.bldNm ? b.bldNm + ' · ' : '') + Common.shortAddr(b.addr) + ' · ' + (C.scoreWord ? C.scoreWord() : (C.MODEL_B ? '환산 ' : '')) + C.dispScore(b) + '점' + (b.candidate || (C.MODEL_B && b.score >= 80) ? ' · ' + (C.scenNow === 'rain' ? '폭우 우선확인 후보' : '우선확인 후보') : '') + (b.vulnHhCnt ? ' · 취약 가구 ' + b.vulnHhCnt : '') + (b.checked ? ' · 현장 확인됨' : '');
     /* 점수 순 상위 PIN_ICON_MAX 밖의 건물은 지름 8px 색 점 (아이콘 · 라벨 없음). 눌러도 상세는 열린다. 현장 확인된 점은 파란 테두리 */
     if (b.dot && !sel) {
-      m.el.className = 'mk-inv kdot' + (b.checked ? ' chk' : '');
+      m.el.className = 'mk-inv kdot' + (b.checked ? ' chk' : (b.visited ? ' vis' : ''));   /* 확인 완료 = 파란 테두리, 방문 이력만 = 회색 테두리 (2026-11-25) */
       m.el.style.width = m.el.style.height = '8px';
       m.el.style.background = C.COLORS[lv.key];
       m.el.innerHTML = '';
@@ -92,7 +98,7 @@ window.MapMarker = (function () {
     m.el.style.width = s + 'px';
     m.el.style.height = h + 'px';
     m.el.innerHTML = '<img src="' + svgUri(pointSvg(C.COLORS[lv.key], useGroupOf(b.useNm), sel, s)) + '" width="' + s + '" height="' + h + '" alt="" draggable="false">'
-      + (b.checked ? '<i class="kpin-check" title="현장 확인됨">✓</i>' : '')     /* 9단계 : 따로 핀을 띄우지 않고 그 건물 핀에 파란 체크 배지 */
+      + visitBadge(b)     /* 9단계 : 따로 핀을 띄우지 않고 그 건물 핀에 배지. 2026-11-25 : 확인 완료(파란 ✓)와 방문 이력만(회색 점)을 구분 */
       + '<span class="kpin-label">' + esc(Common.shortAddr(b.addr)) + '</span>';
     putMarker(m, LL(b.lat, b.lng), new naver.maps.Point(s / 2, h), sel ? 999 : 100 + lv.rank, title);
   }
@@ -105,9 +111,9 @@ window.MapMarker = (function () {
     m.el.innerHTML = '<img src="' + svgUri(clusterSvg(c)) + '" width="' + S + '" height="' + S + '" alt="" draggable="false">'
       + '<b style="font-size:' + (r >= 22 ? 15 : 14) + 'px">' + compact(c.size) + '</b>'
       + (c.riskCount > 0 ? '<i style="left:' + (S / 2 + k) + 'px;top:' + (S / 2 - k) + 'px">' + compact(c.riskCount) + '</i>' : '')
-      + (c.checkedCnt > 0 ? '<em style="left:' + (S / 2 + k) + 'px;top:' + (S / 2 + k) + 'px" title="현장 확인 ' + c.checkedCnt + '동">✓' + compact(c.checkedCnt) + '</em>' : '');
+      + (c.checkedCnt > 0 ? '<em style="left:' + (S / 2 + k) + 'px;top:' + (S / 2 + k) + 'px" title="확인 완료 ' + c.checkedCnt + '동">✓' + compact(c.checkedCnt) + '</em>' : '');
     putMarker(m, LL(c.lat, c.lng), new naver.maps.Point(S / 2, S / 2), 10 + Math.min(c.riskCount, 80),
-      '건물 ' + c.size + '동 · ' + (C.MODEL_B && C.riskWord ? C.riskWord() : C.RISK_LABEL) + ' ' + c.riskCount + '동 · 현장 확인 ' + (c.checkedCnt || 0) + '동 · 최고 ' + c.maxScore + '점');
+      '건물 ' + c.size + '동 · ' + (C.MODEL_B && C.riskWord ? C.riskWord() : C.RISK_LABEL) + ' ' + c.riskCount + '동 · 확인 완료 ' + (c.checkedCnt || 0) + '동 · 방문 이력 ' + (c.visitedCnt || 0) + '동 · 최고 ' + c.maxScore + '점');
   }
 
   /* 화면 픽셀 거리 MERGE_PX 안의 도넛끼리 하나로 (큰 쪽에 숫자 · 구간을 더하고, 위치는 건물 수 가중 평균). 그리기 직전에 */
@@ -157,7 +163,7 @@ window.MapMarker = (function () {
       if (m) m.data = it.data; else addMark(it);
     });
   }
-  var pinItem = function (b, dot) { b.dot = !!dot; return { key: 'b|' + b.bldId + '|' + b.score + '|' + (b.useNm || '') + '|' + (dot ? 'd' : 'p') + (b.checked ? 'c' : ''), kind: 'building', data: b }; };
+  var pinItem = function (b, dot) { b.dot = !!dot; return { key: 'b|' + b.bldId + '|' + b.score + '|' + (b.useNm || '') + '|' + (dot ? 'd' : 'p') + (b.checked ? 'c' : '') + (b.visited ? 'v' : ''), kind: 'building', data: b }; };
   var clusterItem = function (c) { return { key: 'c|' + c.lng.toFixed(6) + '|' + c.lat.toFixed(6) + '|' + c.size + '|' + c.riskCount + '|' + (c.checkedCnt || 0) + '|' + c.hist.join('.'), kind: 'cluster', data: c }; };
 
   /* 서버 응답 → 지도. cluster 모드 : 1동짜리 칸은 핀, 도넛은 70px 안이면 합침 / building 모드 : 점수 순 200개 핀 + 나머지 점 */
@@ -219,7 +225,7 @@ window.MapMarker = (function () {
       el.className = 'mk-inv kgu';
       el.style.borderColor = col;
       el.innerHTML = '<b>' + esc(g.name) + '</b>' + (C.riskWord ? C.riskWord() + ' ' : (C.MODEL_B ? '우선확인 후보 ' : '위험 ')) + Common.num(g.riskCount) + '곳'
-        + (g.checkedCnt > 0 ? '<small>현장 확인 ' + Common.num(g.checkedCnt) + '곳</small>' : '');   /* 9단계 : 구 원 안에 한 줄 */
+        + (g.checkedCnt > 0 ? '<small>확인 완료 ' + Common.num(g.checkedCnt) + '곳</small>' : '');   /* 9단계 : 구 원 안에 한 줄 (2026-11-25 : 완료만 센다) */
       var label = new naver.maps.Marker({ position: LL(g.lat, g.lng), icon: { content: el, anchor: new naver.maps.Point(48, 48) }, zIndex: 5 });
       naver.maps.Event.addListener(polygon, 'click', function () { if (handlers.onGuClick) handlers.onGuClick(g); });
       naver.maps.Event.addListener(label, 'click', function () { if (handlers.onGuClick) handlers.onGuClick(g); });
@@ -247,7 +253,7 @@ window.MapMarker = (function () {
       el.className = 'mk-inv kgu';
       el.style.borderColor = '#00D1FF';
       el.innerHTML = '<b>' + esc(a.name) + '</b>' + (C.riskWord ? C.riskWord() + ' ' : (C.MODEL_B ? '우선확인 후보 ' : '위험 ')) + Common.num(a.riskCount) + '곳'
-        + (a.checkedCnt > 0 ? '<small>현장 확인 ' + Common.num(a.checkedCnt) + '곳</small>' : '');
+        + (a.checkedCnt > 0 ? '<small>확인 완료 ' + Common.num(a.checkedCnt) + '곳</small>' : '');
       var mk = new naver.maps.Marker({ position: LL(a.lat, a.lng), icon: { content: el, anchor: new naver.maps.Point(48, 48) }, zIndex: 6 });
       naver.maps.Event.addListener(mk, 'click', function () { if (handlers.onAreaClick) handlers.onAreaClick(a); });
       areas.push(mk);
@@ -278,8 +284,10 @@ window.MapMarker = (function () {
       if (pinById[b.bldId]) return;                       // 이미 핀(또는 점)이 있는 건물은 그쪽 배지로
       var mk = new naver.maps.Marker({
         position: LL(b.lat, b.lng), map: map,
-        icon: { content: '<div class="mk-inv mk-check-dot" title="현장 확인됨">✓</div>', anchor: new naver.maps.Point(8, 8) },
-        zIndex: 55, title: '현장 확인됨 ' + (b.checkedAt || '') + ' · ' + Common.shortAddr(b.addr) + ' (점수 기준 아래)'
+        /* 2026-11-25 : 확인 완료(파란 ✓)와 방문 이력만(회색 점)을 구분. 목록은 "내가 기간 안에 방문한 건물" */
+        icon: { content: b.checked ? '<div class="mk-inv mk-check-dot" title="확인 완료">✓</div>'
+                                   : '<div class="mk-inv mk-check-dot visited" title="방문 이력 있음 (확인 완료 아님)">·</div>', anchor: new naver.maps.Point(8, 8) },
+        zIndex: 55, title: (b.checked ? '확인 완료 ' : '방문 이력 (확인 완료 아님) ') + (b.checkedAt || '') + ' · ' + Common.shortAddr(b.addr) + ' (점수 기준 아래)'
       });
       naver.maps.Event.addListener(mk, 'click', function () { if (handlers.onMarkClick) handlers.onMarkClick({ kind: 'building', data: b }); });
       checked.push(mk);

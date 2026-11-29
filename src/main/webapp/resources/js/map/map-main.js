@@ -383,16 +383,16 @@ $(function () {
     var key2 = key + '|' + state.checkedMonths;
     var lv = C.LEVELS.map(function (l) { return '<span class="lg"><i class="sw" style="background:' + C.COLORS[l.key] + '"></i>' + l.label + '</span>'; }).join('');
     /* "현장 확인됨" 은 누르면 기간을 고른다 (최근 3개월 / 1년 / 전체 / 끄기) */
-    var html = '<b>범례</b><span class="lg lg-chk" id="lgCheck" title="현장 확인 표시 기간"><i class="lg-check">✓</i> 현장 확인됨 <small>· ' + CHECK_LABEL[state.checkedMonths] + ' ▾</small>'
+    var html = '<b>범례</b><span class="lg lg-chk" id="lgCheck" title="현장 확인 표시 기간"><i class="lg-check">✓</i> 확인 완료 <i class="lg-check visited">·</i> 방문 이력 <small>· ' + CHECK_LABEL[state.checkedMonths] + ' ▾</small>'
       + '<span class="lg-menu" id="chkMenu">' + [3, 12, 0, -1].map(function (m) { return '<button type="button" data-m="' + m + '" class="' + (m === state.checkedMonths ? 'on' : '') + '">' + CHECK_LABEL[m] + '</button>'; }).join('') + '</span></span>';
     if (mode === 'gu') {
       html += '<span class="lg"><i class="sw" style="background:' + C.COLORS.red + '"></i><i class="sw" style="background:' + C.COLORS.orange + '"></i><i class="sw" style="background:' + C.COLORS.yellow + '"></i> 구 색 = ' + (C.MODEL_B ? '우선확인 후보' : '위험') + ' 건수 (많을수록 빨강)</span>'
-        + '<span class="lg lg-mode">구 단위 · 구 라벨 = ' + C.RISK_LABEL + ' · 현장 확인 건수 · 확대하면 묶음</span>';
+        + '<span class="lg lg-mode">구 단위 · 구 라벨 = ' + C.RISK_LABEL + ' · 확인 완료 건수 · 확대하면 묶음</span>';
     } else if (mode === 'cluster') {
       var sample = MapMarker.svgUri(MapMarker.clusterSvg({ size: 10, hist: [2, 3, 2, 3] }));
       html += lv + '<span class="lg"><img src="' + sample + '" width="22" height="22" alt=""> 숫자 = 건물 수 · 테두리 = 점수 구간 비율</span>'
         + '<span class="lg"><span class="lg-badge">N</span>' + C.RISK_LABEL + '</span>'
-        + '<span class="lg"><span class="lg-badge blue">✓N</span>현장 확인</span>'
+        + '<span class="lg"><span class="lg-badge blue">✓N</span>확인 완료</span>'
         + '<span class="lg lg-mode">' + only + '묶음을 누르면 확대</span>';
     } else {
       html += lv + '<span class="lg"><i class="lg-dot"></i> 점 = 핀 ' + C.PIN_ICON_MAX + '개 밖의 건물</span>'

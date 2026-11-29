@@ -322,6 +322,7 @@ public class ArchiveService {
 		d.setMemos(dao.getMemoList(bldId));
 
 		d.setCheckCnt(recs.size());
+		d.setOutcome(dao.getOutcomeByBld(userId, bldId));     // 기록이 있어도 부재 · 거부 · 보류면 완료가 아니다
 		if (!recs.isEmpty()) {
 			RecordTO last = recs.get(0);
 			d.setLastCheckedAt(last.getVisitedAt());

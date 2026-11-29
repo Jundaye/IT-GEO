@@ -59,7 +59,13 @@ public class BuildingTO {
 	private int rank;           // 결과 리스트 순번 (서비스에서)
 
 	// 상세에서만
-	private String checkedAt;   // 현장 확인 완료일 (없으면 null)
+	private String checkedAt;   // 가장 최근 방문일 (누가 갔든 · 결과와 상관없음. 없으면 null)
+	private String visitOutcome;   // 내 기준 현재 상태 코드 (mapper-status.outcome). 2026-11-25 : "확인 완료"와 "방문 이력"을 구분하려고 추가
+
+	/** 내 최근 방문이 면담이라 완료로 보는지 */
+	public boolean isVisitDone() { return itgeo.common.VisitOutcome.isDone(visitOutcome); }
+	/** 내 기준 현재 상태 글자 (기록이 없으면 "") */
+	public String getVisitOutcomeLabel() { return itgeo.common.VisitOutcome.labelOf(visitOutcome); }
 	private int archiveCnt;     // 내 보관함에 있으면 1
 	private int visitCnt;       // 현장 방문 기록 수 (누가 갔든). 13단계 : 보관함에 있고 방문 0 → "저장됨" 안내만, 방문 있음 → "다시 저장 (점수 갱신)"
 }

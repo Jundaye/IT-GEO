@@ -35,7 +35,8 @@
       <div>
         <h1><c:out value="${title}"/>
           <span class="badge blue">${d.factor.scoreModel == 'b' ? '환산 ' : '취약도 '}${d.savedScore}</span><c:if test="${not empty d.factor.rawText}"><small class="raw-score" title="원점수 = 환산 전 계산 점수 (저장 당시)">(원점수 ${d.factor.rawText})</small></c:if><c:if test="${not empty d.factor}"><c:choose><c:when test="${d.factor.scoreModel == 'b' and d.factor.rainBasis}"><small class="tag-model b rain" title="폭우 시나리오 기준 우선확인 점수(환산)로 저장. 기본 B 환산 점수와 산식 · 환산 기준이 다릅니다">B 폭우</small></c:when><c:when test="${d.factor.scoreModel == 'b'}"><small class="tag-model b" title="점수 모델 B 환산 점수로 저장 (80점 이상 = 우선확인 후보)<c:if test="${not empty d.factor.scoreBasis}"> · <c:out value="${d.factor.scoreBasis}"/></c:if>">B 환산</small></c:when><c:when test="${scoreModelB}"><small class="tag-model" title="산식 정보 없이 저장된 기존 점수. 지금 화면의 환산 점수와 기준이 다를 수 있습니다">기존</small></c:when></c:choose></c:if>
-          <c:if test="${d.checkCnt > 0}"><span class="badge">현장 확인됨</span></c:if>
+          <%-- 조사 기록이 있어도 부재 · 거부 · 보류면 "확인됨"이 아니다. 내 리스트 기준 현재 상태를 그대로 보여 준다 --%>
+          <c:if test="${not empty d.outcomeLabel}"><span class="badge ${d.checkDone ? 'done' : 'doing'}"><c:out value="${d.outcomeLabel}"/></span></c:if>
         </h1>
         <div class="sub"><c:out value="${b.addr}"/> · <c:out value="${empty b.useNm ? '용도 미상' : b.useNm}"/>
           <c:if test="${b.grndFlr != null}"> · 지상 ${b.grndFlr}층</c:if><c:if test="${b.ugrndFlr != null and b.ugrndFlr > 0}"> / 지하 ${b.ugrndFlr}층</c:if>
@@ -176,7 +177,7 @@
       <div class="card">
         <h3>부서 이관 기록</h3>
         <ul class="steps">
-          <li class="${d.checkCnt > 0 ? 'done' : ''}"><b>현장 확인 완료</b><span><c:out value="${empty d.lastCheckedAt ? '아직 확인 전' : d.lastCheckedAt}"/></span></li>
+          <li class="${d.checkDone ? 'done' : ''}"><b>현장 확인 완료</b><span><c:choose><c:when test="${d.checkDone}"><c:out value="${d.lastCheckedAt}"/></c:when><c:when test="${not empty d.outcomeLabel}"><c:out value="${d.outcomeLabel}"/> (<c:out value="${d.lastCheckedAt}"/>)</c:when><c:otherwise>아직 확인 전</c:otherwise></c:choose></span></li>
           <c:forEach var="t" items="${d.transfers}">
             <li class="done"><b><c:out value="${t.deptNm}"/> <c:out value="${t.reqType}"/></b><span><c:out value="${t.createdAt}"/> 전달 · <c:out value="${t.userNm}"/></span></li>
             <li class="${t.status == 'REPLIED' ? 'done' : ''}"><b>${t.status == 'REPLIED' ? '회신 완료' : '회신 대기'}</b></li>

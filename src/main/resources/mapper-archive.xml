@@ -4,16 +4,25 @@
  
 	<!-- ================================================================
 	     보관함 = vulnerability_list (분석 1회, user_id 개인) + vulnerability_factor (건물 1동)
-	     진행 상태는 저장하지 않고 여기 한 곳에서 계산 (f = vulnerability_factor)
-	       DONE  survey_record 있음 (현장 확인 완료)
-	       DOING survey_plan 에 담김 (현장확인 리스트에 있음)
+	     진행 상태는 저장하지 않고 여기 한 곳에서 계산 (f = vulnerability_factor, 파라미터 userId)
+	       DONE  건물의 현재 상태가 완료 (가장 최근 방문이 면담). 부재 · 거부 · 보류로 끝난 건물은 완료가 아니다
+	       DOING 내 현장확인 리스트에 담김 (아직 완료 전. 부재 · 거부 · 보류로 끝난 건물도 여기)
 	       TODO  둘 다 없음
-	     라벨은 common/WorkStatus.java
+	     "완료" 판정은 mapper-status.xml 의 공통 규칙을 그대로 쓴다. 라벨은 common/WorkStatus.java
+	     같은 건물을 다른 분석 기준으로 다시 저장해도 상태가 처음으로 돌아가지 않도록 건물 단위로 본다 (2026-11-25)
 	     ================================================================ -->
+	<sql id="myOutcome"><include refid="mapper-status.outcome"><property name="owner" value="#{userId}"/><property name="bld" value="f.bld_id"/></include></sql>
+
+	<!-- 내 현장확인 리스트 어디에든 이 건물이 담겨 있는지 -->
+	<sql id="inMyFieldList">EXISTS (SELECT 1
+		  FROM survey_plan sp
+		  JOIN survey_list sl ON sl.survey_id = sp.survey_id
+		  JOIN vulnerability_factor pf ON pf.factor_id = sp.factor_id
+		 WHERE sl.user_id = #{userId} AND pf.bld_id = f.bld_id)</sql>
+
 	<sql id="statusExpr">(CASE
-		WHEN EXISTS (SELECT 1 FROM survey_plan sp JOIN survey_record sr ON sr.plan_id = sp.plan_id
-		              WHERE sp.factor_id = f.factor_id) THEN 'DONE'
-		WHEN EXISTS (SELECT 1 FROM survey_plan sp WHERE sp.factor_id = f.factor_id) THEN 'DOING'
+		WHEN <include refid="mapper-archive.myOutcome"/> IN <include refid="mapper-status.doneOutcomes"/> THEN 'DONE'
+		WHEN <include refid="mapper-archive.inMyFieldList"/> THEN 'DOING'
 		ELSE 'TODO' END)</sql>
  
 	<!-- 같은 건물이 여러 분석 리스트에 저장돼 있어도 가장 최근 저장 1건만 센다 (13단계 : 보관함 목록 · 탭 숫자 · 우선순위에 한 줄).
@@ -89,6 +98,7 @@
 		     , <include refid="mapper-archive.scenExpr"/> scen_key
 		     , CASE WHEN JSON_VALID(l.criteria) THEN JSON_UNQUOTE(JSON_EXTRACT(l.criteria, '$.scenario')) END scen_base
 		     , <include refid="mapper-archive.statusExpr"/> status
+		     , <include refid="mapper-archive.myOutcome"/> outcome
 		     , (SELECT COUNT(*) + 1
 		          FROM vulnerability_factor f2
 		          JOIN vulnerability_list l2 ON l2.vulnerability_id = f2.vulnerability_id
@@ -103,7 +113,8 @@
 		             OR (f2.vulnerability_score = f.vulnerability_score AND IFNULL(s2.vuln_hh_cnt, 0) = t.vuln_hh_cnt AND IFNULL(s2.priority_sum, 0) = t.priority_sum AND f2.bld_id &lt; f.bld_id))) priority_rank
 		     , (SELECT sp.survey_id FROM survey_plan sp WHERE sp.factor_id = f.factor_id ORDER BY sp.plan_id LIMIT 1) survey_id
 		     , (SELECT sl.title FROM survey_plan sp JOIN survey_list sl ON sl.survey_id = sp.survey_id WHERE sp.factor_id = f.factor_id ORDER BY sp.plan_id LIMIT 1) survey_title
-		     , (SELECT DATE_FORMAT(MAX(sr.created_at), '%Y-%m-%d') FROM survey_plan sp JOIN survey_record sr ON sr.plan_id = sp.plan_id WHERE sp.factor_id = f.factor_id) checked_at
+		     , (SELECT DATE_FORMAT(MAX(st_r.created_at), '%Y-%m-%d')
+		        <include refid="mapper-status.recordsOfBuilding"><property name="owner" value="#{userId}"/><property name="bld" value="f.bld_id"/><property name="until" value=""/></include>) checked_at
 		  FROM vulnerability_factor f
 		  JOIN vulnerability_list l ON l.vulnerability_id = f.vulnerability_id
 		  JOIN (<include refid="mapper-building.scoredSelect"/>) t ON t.bld_id = f.bld_id
@@ -276,10 +287,12 @@
 		 LIMIT 6
 	</select>
  
-	<!-- 월별 현장 확인 완료 건수 (최근 N개월). gu 가 있으면 그 구 건물만 -->
+	<!-- 월별 현장 확인 완료 건수 (최근 N개월). gu 가 있으면 그 구 건물만. 완료로 판정된 방문의 기록만 센다 (mapper-status 규칙 1) -->
 	<select id="getMonthlyDone" resultType="itgeo.to.DashboardTO$MonthCountTO">
 		SELECT DATE_FORMAT(sr.created_at, '%Y-%m') ym, COUNT(*) cnt
 		  FROM survey_record sr
+		  JOIN visit_history v ON v.visit_id = sr.visit_id
+		   AND <include refid="mapper-status.judgeVisit"><property name="result" value="v.result"/></include> = 'DONE'
 		  JOIN survey_plan sp ON sp.plan_id = sr.plan_id
 		  JOIN survey_list sl ON sl.survey_id = sp.survey_id
 		  JOIN vulnerability_factor f ON f.factor_id = sp.factor_id

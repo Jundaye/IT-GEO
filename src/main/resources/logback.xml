@@ -10,7 +10,8 @@
     </appender>
 
     <!-- mapper namespace 별 SQL 로그 (mapper-*.xml 의 namespace 와 같은 이름이어야 찍힘) -->
-    <logger name="mapper-member" level="debug" additivity="false">
+    <!-- [테스트 환경] 로그인 SQL 의 파라미터(비밀번호)가 로그에 남지 않게 debug → info -->
+    <logger name="mapper-member" level="info" additivity="false">
         <appender-ref ref="CONSOLE"/>
     </logger>
     <logger name="mapper-building" level="debug" additivity="false">

@@ -203,9 +203,11 @@ public class FieldService {
 		dao.addRecord(c);
 	}
 
-	// 확인 완료 처리 : visit_history 1건 + survey_record 1건
+	// 리스트 화면의 [확인 완료] 버튼 : visit_history 1건 + survey_record 1건. 방문 결과가 정해진 값이 아니면 IllegalArgumentException
 	@Transactional
 	public boolean checkItem(FieldCheckTO c) {
+		if (c.getResult() == null || c.getResult().isBlank()) c.setResult("MET");
+		if (!ArchiveService.VISIT_RESULTS.contains(c.getResult())) throw new IllegalArgumentException("방문 결과를 확인해 주세요.");
 		FieldListTO f = dao.getField(c.getSurveyId(), c.getUserId(), null);
 		if (f == null) return false;
 		for (FieldItemTO it : dao.getFieldItemList(c.getSurveyId())) {
