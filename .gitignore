@@ -20,6 +20,22 @@ reference/*
 reference/db/*
 !reference/db/*.sql
 
+# 전처리 자동화(데이터 업데이트 배치) : 실행에 필요한 소스 · Docker 빌드 파일 · 컨테이너 설정만 올린다
+# (원천 데이터 · 결과 CSV · 배치 상태(_state) · .env · 캐시 · 안내 문서 · compose 등 관리용 파일은 로컬에만 둔다)
+!reference/pipeline/
+reference/pipeline/*
+!reference/pipeline/Dockerfile
+!reference/pipeline/.dockerignore
+!reference/pipeline/requirements.txt
+!reference/pipeline/api.py
+!reference/pipeline/run.py
+!reference/pipeline/load_db.py
+!reference/pipeline/validate.py
+!reference/pipeline/config_docker.yaml
+!reference/pipeline/steps/
+reference/pipeline/steps/*
+!reference/pipeline/steps/*.py
+
 # 팀원 안내 문서 (로컬 전용)
 ITGEO_이름변경_안내.md
 
