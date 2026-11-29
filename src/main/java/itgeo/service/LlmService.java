@@ -88,7 +88,7 @@ public class LlmService {
 			throw new IllegalStateException("AI 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
 		}
 		if (res.statusCode() / 100 != 2) {
-			log.warn("LLM HTTP {} : {}", res.statusCode(), res.body() == null ? "" : res.body().substring(0, Math.min(300, res.body().length())));
+			log.warn("LLM HTTP {} : {}", res.statusCode(), errorCode(res.body()));   // 응답 본문은 남기지 않는다 (오류 코드만)
 			throw new IllegalStateException("AI 서버가 요청을 처리하지 못했습니다. (HTTP " + res.statusCode() + ")");
 		}
 		try {
@@ -119,6 +119,17 @@ public class LlmService {
 			return JSON.readTree(text.substring(a, b + 1));
 		} catch (Exception e) {
 			return null;
+		}
+	}
+
+	/** OpenAI 형식 오류 본문 → "code / type" (본문 전체는 로그에 남기지 않는다) */
+	static String errorCode(String body) {
+		if (body == null || body.isBlank()) return "-";
+		try {
+			com.fasterxml.jackson.databind.JsonNode e = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).path("error");
+			return e.path("code").asText("-") + " / " + e.path("type").asText("-");
+		} catch (Exception ex) {
+			return "(JSON 아님, " + body.length() + "자)";
 		}
 	}
 }

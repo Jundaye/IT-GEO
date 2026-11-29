@@ -87,7 +87,15 @@ public class AiReportService {
 		List<RecordTO> recs = new ArrayList<>(d.getRecords());
 		recs.sort(Comparator.comparing(RecordTO::getVisitedAt, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(RecordTO::getRecordId));
 		int appCnt = 0;      // 모바일 앱에서 저장한 기록 수 (survey_record_detail 이 있는 기록)
-		for (RecordTO r : recs) if (r.isFromApp()) appCnt++;
+		int sttWait = 0, sttFail = 0, sttCut = 0;   // [녹음 STT] 녹취록 대기 · 변환 중 / 실패 / 앞부분만 저장 기록 수
+		for (RecordTO r : recs) {
+			if (r.isFromApp()) appCnt++;
+			if (r.isVoiceBusy()) sttWait++;
+			if ("FAILED".equals(r.getVoiceState())) sttFail++;
+			if (r.isVoiceTruncated()) sttCut++;
+		}
+		// 대기 · 변환 중인 녹취록이 있으면 빠진 채로 보고서가 나가지 않게 막는다 (30분 녹음도 보통 2분 안에 끝남)
+		if (sttWait > 0) throw new IllegalStateException("녹취록 변환 중인 기록이 " + sttWait + "건 있습니다. 변환이 끝난 뒤 다시 생성해 주세요.");
 
 		// 보고서 기간 = 사용한 현장조사이력 중 가장 오래된 날 ~ 가장 최근 날
 		LocalDate from = LocalDate.parse(recs.get(0).getVisitedAt().substring(0, 10));
@@ -112,7 +120,9 @@ public class AiReportService {
 		rp.getFacts().add(new String[] { "취약도", d.getSavedScore() + "점 → 현장 확인 보정 " + d.getAdjustedScore() + "점 (" + d.getAdjText() + ")" + scoreSource(d) });
 		rp.getFacts().add(new String[] { "사전 탐지 요인", blank(d.getDetectedText()) ? "없음" : d.getDetectedText() });
 		rp.getFacts().add(new String[] { "조사 기간", from.format(DOT) + " ~ " + to.format(DOT) + " (현장조사이력 " + recs.size() + "건)" });
-		rp.getFacts().add(new String[] { "모바일 앱 연동", appCnt == 0 ? "앱에서 저장한 기록 없음" : "현장조사이력 중 모바일 앱 기록 " + appCnt + "건" });
+		rp.getFacts().add(new String[] { "모바일 앱 연동", (appCnt == 0 ? "앱에서 저장한 기록 없음" : "현장조사이력 중 모바일 앱 기록 " + appCnt + "건")
+				+ (sttFail > 0 ? " (녹취록 변환 실패 " + sttFail + "건 : 보고서에 녹취 내용 미반영)" : "")
+				+ (sttCut > 0 ? " (녹취록이 너무 길어 앞부분만 저장된 기록 " + sttCut + "건)" : "") });
 		rp.getFacts().add(new String[] { "부서 이관", blank(d.getTransferDept()) ? "없음" : d.getTransferDept() });
 
 		// 붙임 표 : 현장조사이력 날짜순. 앱 기록은 방문 결과 뒤에 (앱), 메모 뒤에 항목 점수 · 사진 · 녹취록 유무
@@ -123,6 +133,7 @@ public class AiReportService {
 				if (!r.getPhotos().isEmpty()) memo.append(memo.length() > 0 ? " / " : "").append("사진 ").append(r.getPhotos().size()).append("장");
 			}
 			if (!blank(r.getTranscript())) memo.append(memo.length() > 0 ? " / " : "").append("녹취록 있음");
+			else if ("FAILED".equals(r.getVoiceState())) memo.append(memo.length() > 0 ? " / " : "").append("녹취록 변환 실패");
 			rp.getHistory().add(new String[] {
 					r.getVisitedAt(),
 					join(" ", r.getUserNm(), r.getRankNm()),
@@ -270,10 +281,12 @@ public class AiReportService {
 				for (Map.Entry<String, Integer> s : r.getScores().entrySet())
 					u.append("   - ").append(MobileService.SCORE_LABELS.getOrDefault(s.getKey(), s.getKey())).append(' ').append(s.getValue()).append("점\n");
 			}
+			if ("FAILED".equals(r.getVoiceState())) u.append("  녹취록: 녹음은 있었으나 변환 실패로 내용 없음 (대화 내용을 추정하지 말 것)\n");
 			if (!blank(r.getTranscript()) && budget > 0) {
 				String t = r.getTranscript();
 				int max = Math.min(budget, 4000);
-				u.append("  녹취록: ").append(t.length() > max ? t.substring(0, max) + " …(이하 생략)" : t).append('\n');
+				if (r.isVoiceTruncated()) u.append("  (이 녹취록은 너무 길어 앞부분만 저장됨. 뒷부분 내용은 알 수 없음)\n");
+				u.append("  녹취록(AI 자동 변환, 이름 · 숫자 · 지명은 틀릴 수 있음): ").append(t.length() > max ? t.substring(0, max) + " …(이하 생략)" : t).append('\n');
 				budget -= Math.min(t.length(), max);
 			}
 		}

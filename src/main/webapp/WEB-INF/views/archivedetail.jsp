@@ -155,7 +155,16 @@
                 <c:if test="${not empty r.scores}"><dt>항목 점수</dt><dd><c:out value="${r.scoreText}"/> <span class="muted">(1 양호 ~ 5 위험)</span></dd></c:if>
                 <c:if test="${not empty r.supports}"><dt>필요한 지원</dt><dd><c:forEach var="sp" items="${r.supports}" varStatus="ss"><c:out value="${sp}"/>${ss.last ? '' : ' · '}</c:forEach></dd></c:if>
                 <dt>관찰 메모</dt><dd><c:out value="${r.content}"/></dd>
-                <c:if test="${not empty r.transcript}"><dt>녹취록</dt><dd><details class="tl-tr"><summary>녹취록 보기 (${fn:length(r.transcript)}자)</summary><div class="tl-tr-body"><c:out value="${r.transcript}"/></div></details></dd></c:if>
+                <%-- [녹음 STT] 앱 기록만 : 녹음 없음 / 변환 대기 / 변환 중 / 변환 완료 / 변환 실패 (DB 상태 그대로) --%>
+                <c:if test="${r.fromApp or not empty r.transcript}"><dt>녹취록</dt><dd>
+                  <c:choose>
+                    <c:when test="${r.voiceState == 'DONE'}"><details class="tl-tr"><summary><span class="tl-stt tl-stt--done">변환 완료</span><c:if test="${r.voiceTruncated}"> <span class="tl-stt tl-stt--fail">일부만 저장</span></c:if> 녹취록 보기 (${fn:length(r.transcript)}자<c:if test="${not empty r.voiceLangText}"> · <c:out value="${r.voiceLangText}"/></c:if>)</summary><div class="tl-tr-note">AI 가 음성을 자동으로 받아 적은 내용입니다. 사람 이름 · 숫자 · 주소 · 지명이 틀릴 수 있으니 담당자가 내용을 확인한 뒤 활용해 주세요. (원본 음성은 보관하지 않습니다)<c:if test="${not empty r.transcriptModel}"> <span class="tl-tr-model">변환 모델 <c:out value="${r.transcriptModel}"/></span></c:if></div><c:if test="${r.voiceTruncated}"><div class="tl-tr-cut">녹취록이 너무 길어 앞부분만 저장되었습니다. 뒷부분 내용은 빠져 있습니다.</div></c:if><div class="tl-tr-body"><c:out value="${r.transcript}"/></div></details></c:when>
+                    <c:when test="${r.voiceState == 'QUEUED'}"><span class="tl-stt tl-stt--wait">변환 대기</span> <span class="tl-stt-msg">녹음을 받아 변환 순서를 기다리는 중입니다. 잠시 뒤 새로고침해 주세요.</span></c:when>
+                    <c:when test="${r.voiceState == 'PROCESSING'}"><span class="tl-stt tl-stt--wait">변환 중</span> <span class="tl-stt-msg">녹음을 녹취록으로 바꾸는 중입니다. 잠시 뒤 새로고침해 주세요.</span></c:when>
+                    <c:when test="${r.voiceState == 'FAILED'}"><span class="tl-stt tl-stt--fail">변환 실패</span> <span class="tl-stt-msg"><c:out value="${r.voiceErrorText}"/> · 앱에 남은 녹음으로 다시 보낼 수 있습니다 (7일 보관)</span></c:when>
+                    <c:otherwise><span class="tl-stt">녹음 없음</span></c:otherwise>
+                  </c:choose>
+                </dd></c:if>
                 <c:if test="${r.scoreAdj != null}"><dt>점수 보정</dt><dd>${r.scoreAdj > 0 ? '+' : ''}${r.scoreAdj}</dd></c:if>
                 <dt>이관 기록</dt><dd><c:choose><c:when test="${not empty r.transferDept}"><b><c:out value="${r.transferDept}"/> <c:out value="${r.transferReq}"/> (<c:out value="${r.transferAt}"/> ${r.transferStatus == 'REPLIED' ? '회신' : '전달'})</b></c:when><c:otherwise><b>넘긴 부서 없음</b></c:otherwise></c:choose></dd>
               </dl>

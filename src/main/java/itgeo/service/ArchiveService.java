@@ -354,6 +354,12 @@ public class ArchiveService {
 				r.setSource(d.getSource());
 				r.setResidentStatus(d.getResidentStatus());
 				r.setTranscript(d.getTranscript());
+				r.setTranscriptStatus(d.getTranscriptStatus());
+				r.setTranscriptError(d.getTranscriptError());
+				r.setTranscriptLang(d.getTranscriptLang());
+				r.setTranscriptModel(d.getTranscriptModel());
+				r.setTranscriptTruncated(d.getTranscriptTruncated());
+				r.setTranscribedAt(d.getTranscribedAt());
 				if (d.getSupports() != null && !d.getSupports().isBlank()) r.setSupports(Arrays.asList(d.getSupports().split(",")));
 				if (d.getScores() != null && !d.getScores().isBlank()) {
 					try {

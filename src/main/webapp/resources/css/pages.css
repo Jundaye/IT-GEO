@@ -394,6 +394,16 @@ body:has(> .page-scroll) { overflow: hidden; }
 /* ---------- 05 건물 확인 이력 : 타임라인만 스크롤 (archive-detail.js 가 max-height 를 화면에 맞춤, 아래는 스크립트 전 기본값) ---------- */
 .tl-scroll { max-height: calc(100vh - 360px); min-height: 320px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable; }
 .tl-tr summary { cursor: pointer; color: var(--primary); font-size: 12px; }
+/* [녹음 STT] 녹취록 상태 배지 · 안내 : 색은 테마 토큰(common.css)만 쓴다. 라이트에서 글자 대비 4.5:1 이상이 되도록 아래에서 한 단계 진하게 */
+.tl-stt { --stt-wait: var(--warn); --stt-fail: var(--danger); display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-radius: 9px; color: var(--text-2); font-size: 11px; vertical-align: 1px; }
+.tl-stt--done { border-color: var(--primary); color: var(--primary); }
+.tl-stt--wait { border-color: var(--stt-wait); color: var(--stt-wait); }
+.tl-stt--fail { border-color: var(--stt-fail); color: var(--stt-fail); }
+.tl-tr-note { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--warn); background: var(--bg-card); color: var(--text-2); font-size: 11px; line-height: 1.5; }
+.tl-stt-msg { color: var(--text-2); font-size: 12px; }   /* 상태 설명 : 공통 .muted(--text-3)는 라이트에서 대비 3.5:1 이라 한 단계 진하게 */
+.tl-tr-model { margin-left: 4px; color: var(--text-2); white-space: nowrap; }
+.tl-tr-cut { margin-top: 4px; padding: 6px 8px; border-left: 2px solid var(--danger); background: var(--bg-card); color: var(--text); font-size: 11px; line-height: 1.5; }
+:root[data-theme="light"] .tl-stt { --stt-wait: #8a5600; --stt-fail: #b3242b; }
 .tl-tr-body { margin-top: 6px; max-height: 220px; overflow-y: auto; white-space: pre-wrap; font-size: 12px; line-height: 1.6; color: var(--text-2); }
 
 
