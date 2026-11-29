@@ -2,7 +2,7 @@
    2026-11-08 설계 화면에 맞춤 : 레이어 패널을 지도 위에 뜬 카드로, 지도 위 요소 간격 12/24 */
 
 /* --lp-w(왼쪽 패널 폭 260~480) · --rp-w(오른쪽 패널 폭 360~640) 는 손잡이를 끌면 Common.resizer 가 바꾼다 (2026-11-17) */
-:root { --wp-w: 320px; --lp-gap: 12px; --lp-w: 300px; --rp-w: 400px; --lp-right: calc(var(--lp-gap) * 2 + var(--lp-w)); /* 324px : 패널 오른쪽 + 12 */ }
+:root { --wp-w: 320px; --lp-gap: 12px; --lp-w: 340px; --rp-w: 440px; --lp-right: calc(var(--lp-gap) * 2 + var(--lp-w)); /* 364px : 패널 오른쪽 + 12 (2026-11-29 기본 폭 340 · 440) */ }
 
 /* 패널 폭 잡기 영역 (2차 11-17) : 패널 끝 테두리 전체 높이, 폭 8px 투명. 올리면 테두리 선이 메인 컬러 2px.
    여닫기 버튼(.side-toggle)이 이보다 위(z-index)라 버튼 위에서는 잡히지 않는다. 패널이 닫히면 숨김 */
@@ -601,8 +601,33 @@ body.dragging #pano { pointer-events: none; }   /* 손잡이를 끄는 동안 �
 .sc-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-label small { color: var(--text-2); font-size: 11px; margin-left: 2px; }
 .sc-row.miss { color: var(--text-2); }
-.sc-bar { height: 5px; background: var(--line-soft); border-radius: 0; overflow: hidden; }
-.sc-bar i { display: block; height: 100%; background: var(--primary); }
+.sc-bar { position: relative; height: 6px; background: var(--line-soft); border-radius: 0; }
+.sc-bar i { display: block; height: 100%; max-width: 100%; background: var(--sc-lo); }
+/* K-1 A안 (2026-11-29) : 막대 색 = 영역 만점 대비 비율 (75% 이상 빨강 · 40% 이상 주황 · 그 아래 회색). 맞은 게 없으면 .miss 가 흐리게 */
+.sc-list, .sc-legend { --sc-hi: #D93A3A; --sc-mid: #EC8B2F; --sc-lo: #8b929c; --sc-avg: var(--text); }
+.sc-bar.lv-hi i { background: var(--sc-hi); }
+.sc-bar.lv-mid i { background: var(--sc-mid); }
+.sc-bar.lv-lo i { background: var(--sc-lo); }
+.sc-avg { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--sc-avg); text-decoration: none; }
+/* 총점 띠 : 0~100 막대 + 세로선(평균 · 기준 80) + 오른쪽 "우선확인 후보" 칩 */
+.sc-band { clear: both; display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; padding-top: 16px; }   /* 제목 줄 오른쪽 점수 글자(float) 아래로 */
+.sc-band-bar { position: relative; flex: 1; height: 10px; background: var(--line-soft); }
+.sc-band-bar > i { display: block; height: 100%; background: #8b929c; }
+.sc-band-bar.hi > i { background: #D93A3A; }
+.sc-band-bar > s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; text-decoration: none; }
+.sc-band-bar > s.avg { background: var(--text); }
+.sc-band-bar > s.min { background: none; border-left: 2px dashed #D93A3A; width: 0; }
+.sc-band-bar > s em { position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--text-2); white-space: nowrap; }
+.sc-band-bar > s.min em { color: #D93A3A; }
+.sc-cand { flex-shrink: 0; padding: 1px 8px; border: 1px solid #D93A3A; border-radius: 10px; color: #D93A3A; font-size: 11px; font-weight: 700; }
+/* 범례 한 줄 : "| 주거 건물 평균" · 색 3단계 (평균선을 숨겼으면 회색 안내 글씨) */
+.sc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 6px 0 2px; font-size: 11px; color: var(--text-2); }
+.sc-legend .lg { display: inline-flex; align-items: center; gap: 4px; }
+.sc-legend .lg i { width: 10px; height: 6px; background: var(--sc-lo); }
+.sc-legend .lv-hi i { background: var(--sc-hi); } .sc-legend .lv-mid i { background: var(--sc-mid); }
+.sc-legend .avg s { width: 2px; height: 12px; background: var(--sc-avg); }
+.sc-avg-off { width: 100%; color: var(--text-3); }
+.sc-band[hidden], .sc-legend[hidden] { display: none; }
 .sc-row.miss .sc-bar i { background: var(--line); }
 .sc-pt { text-align: right; font-size: 12px; font-weight: 700; }
 .sc-row.miss .sc-pt { font-weight: 400; color: var(--text-3); }
@@ -650,7 +675,7 @@ body.dragging #pano { pointer-events: none; }   /* 손잡이를 끄는 동안 �
 .modal-foot { display: flex; justify-content: flex-end; padding: 14px 26px; border-top: 1px solid var(--line); }
 .rm-notice { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; margin-bottom: 14px; background: var(--bg-card); border-radius: var(--radius); font-size: 12.5px; }
 /* 2차(11-17 M) 줄 밀림 고치기 : 이 모달만 1080px 로 넓히고, 열 폭 고정(colgroup) + 짧은 칸은 한 줄(넘치면 …), 취약 유형 칸만 칩 단위로 줄바꿈 */
-#resModal .modal { width: min(1080px, calc(100vw - 48px)); }
+#resModal .modal { width: min(1280px, calc(100vw - 48px)); }   /* 2026-11-29 : 소득 구간 · 위기 신호 두 칸 추가로 1080 → 1280 */
 .rm-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
 .rm-tbl th, .rm-tbl td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rm-tbl th { background: var(--bg-card); color: var(--text-2); font-weight: 500; text-align: left; padding: 10px 12px; font-size: 12.5px; }
@@ -666,6 +691,28 @@ body.dragging #pano { pointer-events: none; }   /* 손잡이를 끄는 동안 �
 .rm-tbl .tag { white-space: nowrap; margin-right: 0; }   /* 칩 글자 중간에서 꺾이지 않게. 간격은 .rm-tags 의 gap */
 .tag.benefit { border-style: dashed; color: var(--text-3); background: transparent; }
 .rm-legend { margin: -4px 0 10px; font-size: 11px; }
+/* 2026-11-29 (revision 2-1) : 정렬 버튼 · 위기 신호 칩 · 펼친 줄 (확인해 볼 제도 + 원래 값 5묶음) · "시연용 가상 데이터" */
+.rm-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rm-toolbar .rm-legend { margin: 0 0 10px; }
+.rm-sort { flex: none; margin-bottom: 10px; }
+.rm-sort { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }   /* 지도 화면은 pages.css(.seg) 를 안 읽어서 같은 모양을 여기에 */
+.rm-sort button { height: 28px; padding: 0 12px; font-size: 12px; color: var(--text-2); background: none; border: 0; cursor: pointer; }
+.rm-sort button + button { border-left: 1px solid var(--line); }
+.rm-sort button.on { background: var(--primary); color: #fff; }
+.rm-tbl tr.rm-row { cursor: pointer; }
+.rm-tbl tr.rm-row:hover td, .rm-tbl tr.rm-row.open td { background: var(--bg-hover); }
+.rm-tbl td.rm-inc { white-space: normal; font-size: 12.5px; line-height: 1.4; }
+.tag.sig { border-color: var(--primary); color: var(--primary); }
+.rm-tbl tr.rm-more td { padding: 0 12px 14px; white-space: normal; background: var(--bg-hover); border-bottom: 1px solid var(--line); }
+.rm-more-box { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 12px 14px; background: var(--bg-panel); border: 1px solid var(--line-soft); border-radius: var(--radius); font-size: 12.5px; line-height: 1.6; }
+.rm-more-box h5 { margin: 0 0 4px; font-size: 12px; color: var(--text-2); font-weight: 500; }
+.rm-prog li { list-style: none; color: var(--primary); font-weight: 600; }
+.rm-prog .none { color: var(--text-3); font-weight: 400; }
+.rm-groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.rm-groups ul { margin: 0; padding: 0; list-style: none; color: var(--text); }
+.rm-groups .none { color: var(--text-3); }
+.rm-note { grid-column: 1 / -1; margin: 0; font-size: 11px; color: var(--text-3); }
+.modal-foot .rm-demo { margin-right: 12px; align-self: center; font-size: 11.5px; color: var(--text-3); }
 .rm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--text-3); }
 .rm-dot.ok { background: var(--ok); } .rm-dot.warn { background: var(--warn); } .rm-dot.blue { background: var(--primary); }
 

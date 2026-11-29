@@ -50,12 +50,12 @@ window.MapMarker = (function () {
   function clusterSvg(c) {
     var r = clusterRadius(c.size), ring = 6, S = (r + 2) * 2, m = S / 2;
     var rr = r - ring / 2, L = 2 * Math.PI * rr;
-    var counts = c.hist;
+    var counts = c.hist, total = counts.reduce(function (s, n) { return s + (n || 0); }, 0) || 1;   // 링 = 구간 합 기준 (후보만 보기에서 가운데 숫자 size 는 후보 수라 다를 수 있다)
     var parts = counts.filter(Boolean).length;
     var off = 0, segs = '';
     counts.forEach(function (n, i) {
       if (!n) return;
-      var len = L * n / c.size;
+      var len = L * n / total;
       var gap = parts > 1 ? Math.min(2, len / 2) : 0;   // 단계 사이 2px 틈
       segs += '<circle cx="' + m + '" cy="' + m + '" r="' + rr + '" fill="none" stroke="' + C.COLORS[C.LEVELS[i].key] + '" stroke-width="' + ring + '"'
         + ' stroke-dasharray="' + (len - gap).toFixed(2) + ' ' + L.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 ' + m + ' ' + m + ')"/>';
@@ -102,7 +102,7 @@ window.MapMarker = (function () {
       + '<span class="kpin-label">' + esc(Common.shortAddr(b.addr)) + '</span>';
     putMarker(m, LL(b.lat, b.lng), new naver.maps.Point(s / 2, h), sel ? 999 : 100 + lv.rank, title);
   }
-  /* 도넛 묶음 (10단계에서 8단계 이전으로 되돌림) : 가운데 큰 숫자 = 칸 안 전체 건물 수, 오른쪽 위 빨간 배지 = 기준점 이상 건물 수,
+  /* 도넛 묶음 (10단계에서 8단계 이전으로 되돌림) : 가운데 큰 숫자 = 칸 안 건물 수 (모델 B 우선확인 후보만 보기면 후보 수, 2026-11-29), 오른쪽 위 빨간 배지 = 기준점 이상 건물 수,
      오른쪽 아래 파란 체크 배지 = 현장 확인된 건물 수 (9단계). 링 색 비율은 그대로 */
   function drawCluster(m) {
     var c = m.data, r = clusterRadius(c.size), S = (r + 2) * 2, k = Math.round(r * 0.8);
@@ -113,7 +113,7 @@ window.MapMarker = (function () {
       + (c.riskCount > 0 ? '<i style="left:' + (S / 2 + k) + 'px;top:' + (S / 2 - k) + 'px">' + compact(c.riskCount) + '</i>' : '')
       + (c.checkedCnt > 0 ? '<em style="left:' + (S / 2 + k) + 'px;top:' + (S / 2 + k) + 'px" title="확인 완료 ' + c.checkedCnt + '동">✓' + compact(c.checkedCnt) + '</em>' : '');
     putMarker(m, LL(c.lat, c.lng), new naver.maps.Point(S / 2, S / 2), 10 + Math.min(c.riskCount, 80),
-      '건물 ' + c.size + '동 · ' + (C.MODEL_B && C.riskWord ? C.riskWord() : C.RISK_LABEL) + ' ' + c.riskCount + '동 · 확인 완료 ' + (c.checkedCnt || 0) + '동 · 방문 이력 ' + (c.visitedCnt || 0) + '동 · 최고 ' + c.maxScore + '점');
+      (c.allSize && c.allSize !== c.size ? '표시 ' + c.size + '동 (칸 안 분석 대상 ' + c.allSize + '동) · ' : '건물 ' + c.size + '동 · ') + (C.MODEL_B && C.riskWord ? C.riskWord() : C.RISK_LABEL) + ' ' + c.riskCount + '동 · 확인 완료 ' + (c.checkedCnt || 0) + '동 · 방문 이력 ' + (c.visitedCnt || 0) + '동 · 최고 ' + c.maxScore + '점');
   }
 
   /* 화면 픽셀 거리 MERGE_PX 안의 도넛끼리 하나로 (큰 쪽에 숫자 · 구간을 더하고, 위치는 건물 수 가중 평균). 그리기 직전에 */
@@ -133,6 +133,7 @@ window.MapMarker = (function () {
       k.lat = (k.lat * k.size + c.lat * c.size) / tot;
       k.lng = (k.lng * k.size + c.lng * c.size) / tot;
       k.size = tot;
+      k.allSize = (k.allSize || 0) + (c.allSize || 0);
       k.riskCount += c.riskCount;
       k.checkedCnt = (k.checkedCnt || 0) + (c.checkedCnt || 0);
       k.maxScore = Math.max(k.maxScore, c.maxScore);

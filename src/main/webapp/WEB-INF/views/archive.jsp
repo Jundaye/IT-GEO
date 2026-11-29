@@ -131,20 +131,20 @@
   <div class="sel-bar">
     <span id="selCount"></span>
     <div class="dd" id="bulkDd" style="display:none">
-      <button type="button" class="btn btn-primary btn-sm dd-toggle">현장확인 리스트에 저장 ▾</button>
+      <button type="button" class="btn btn-primary btn-sm dd-toggle">방문 리스트에 저장 ▾</button>
       <div class="dd-menu">
-        <div class="dd-head">선택한 건물을 현장확인 리스트에 저장</div>
+        <div class="dd-head">선택한 건물을 방문 리스트에 저장</div>
         <c:forEach var="s" items="${surveys}">
           <button type="button" class="to-survey" data-id="${s.surveyId}"><c:out value="${s.title}"/><small><c:out value="${s.firstAddr}"/> · ${s.itemCnt}건</small></button>
         </c:forEach>
-        <button type="button" class="to-survey new" data-id="0">+ 새 현장확인 리스트 만들어 저장</button>
+        <button type="button" class="to-survey new" data-id="0">+ 새 방문 리스트 만들어 저장</button>
       </div>
     </div>
     <button type="button" class="btn btn-line btn-sm" id="btnDelete" style="display:none">보관함에서 빼기</button>
   </div>
 
   <%-- 목록 --%>
-  <table class="tbl" id="archiveTbl">
+  <table class="tbl" id="archiveTbl" data-size="${page.size}" data-rows="${fn:length(page.list)}" data-total="${page.total}">
     <thead><tr>
       <th class="chk-cell"><label title="전체 선택"><input type="checkbox" id="chkAll"></label></th>
       <th>건물명 / 주소</th><th style="width:96px">구분</th><th>취약 요인</th><th style="width:130px">취약도</th><th style="width:110px">우선순위(추정)</th>
@@ -168,16 +168,16 @@
         <td class="row-act">
           <c:choose>
             <c:when test="${r.status == 'TODO'}"><button type="button" class="btn btn-line btn-sm row-del" data-factor="${r.factorId}" title="보관함에서 빼기">삭제</button></c:when>
-            <c:otherwise><button type="button" class="btn btn-line btn-sm row-del" disabled title="현장확인 리스트에 담긴 건물은 리스트에서 먼저 빼야 보관함에서 지울 수 있습니다">삭제</button></c:otherwise>
+            <c:otherwise><button type="button" class="btn btn-line btn-sm row-del" disabled title="방문 리스트에 담긴 건물은 리스트에서 먼저 빼야 보관함에서 지울 수 있습니다">삭제</button></c:otherwise>
           </c:choose>
           <div class="dd row-dd">
             <button type="button" class="btn btn-primary btn-sm dd-toggle">저장 ▾</button>
             <div class="dd-menu">
-              <div class="dd-head">현장확인 리스트에 저장<b><c:out value="${fn:substringAfter(shortAddr, '구 ')}"/> <c:out value="${empty r.bldNm ? r.useNm : r.bldNm}"/></b></div>
+              <div class="dd-head">방문 리스트에 저장<b><c:out value="${fn:substringAfter(shortAddr, '구 ')}"/> <c:out value="${empty r.bldNm ? r.useNm : r.bldNm}"/></b></div>
               <c:forEach var="s" items="${surveys}">
                 <button type="button" class="to-survey" data-id="${s.surveyId}" data-factor="${r.factorId}"><c:out value="${s.title}"/>에 저장<small><c:out value="${s.firstAddr}"/> · ${s.itemCnt}건</small></button>
               </c:forEach>
-              <button type="button" class="to-survey new" data-id="0" data-factor="${r.factorId}">+ 새 현장확인 리스트 만들어 저장</button>
+              <button type="button" class="to-survey new" data-id="0" data-factor="${r.factorId}">+ 새 방문 리스트 만들어 저장</button>
             </div>
           </div>
         </td>
@@ -188,11 +188,19 @@
   </table>
 
   <%-- 페이지 --%>
+  <%-- 2026-11-29 : 한 페이지 줄 수는 archive.js 가 화면 높이에 맞춰 size 로 정한다 (표와 페이지 번호가 스크롤 없이 한 화면에).
+       번호가 많으면 ‹ 1 … 4 5 6 … 20 › 로 줄인다 (처음 · 끝 · 지금 ±1) --%>
   <c:if test="${page.totalPages > 1}">
-    <div class="pager">
+    <div class="pager" id="archivePager">
+      <c:set var="pqs" value="${ctx}/archive.do?status=${st}&${filterQs}"/>
+      <c:if test="${page.page > 1}"><a href="${pqs}&page=${page.page - 1}" aria-label="이전 페이지">‹</a></c:if>
       <c:forEach var="p" begin="1" end="${page.totalPages}">
-        <a href="${ctx}/archive.do?status=${st}&page=${p}&${filterQs}" class="${p == page.page ? 'on' : ''}">${p}</a>
+        <c:choose>
+          <c:when test="${p == 1 or p == page.totalPages or (p >= page.page - 1 and p <= page.page + 1)}"><a href="${pqs}&page=${p}" class="${p == page.page ? 'on' : ''}">${p}</a></c:when>
+          <c:when test="${p == page.page - 2 or p == page.page + 2}"><span class="gap">…</span></c:when>
+        </c:choose>
       </c:forEach>
+      <c:if test="${page.page < page.totalPages}"><a href="${pqs}&page=${page.page + 1}" aria-label="다음 페이지">›</a></c:if>
     </div>
   </c:if>
 </div>

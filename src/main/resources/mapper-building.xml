@@ -246,6 +246,7 @@
 		SELECT FLOOR(t.lng / #{cell})    ix
 		     , FLOOR(t.lat / #{cellLat}) iy
 		     , COUNT(*)                  size
+		     , SUM(t.cand)               cand_cnt   /* 2026-11-29 (revision 2-3) : 후보만 보기에서 가운데 숫자 = 칸 안 후보 수 (MapService 가 size 로 옮김) */
 		     , IFNULL(AVG(CASE WHEN t.cand = 1 AND t.score >= #{scoreMinRaw} THEN t.lng END), AVG(CASE WHEN t.cand = 1 THEN t.lng END)) lng   /* 도넛 위치 = 기준점 이상 건물들의 평균 (없으면 전체 평균) */
 		     , IFNULL(AVG(CASE WHEN t.cand = 1 AND t.score >= #{scoreMinRaw} THEN t.lat END), AVG(CASE WHEN t.cand = 1 THEN t.lat END)) lat
 		     , SUM(t.cand = 1 AND t.score >= #{scoreMinRaw}) risk_count

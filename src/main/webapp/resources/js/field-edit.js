@@ -154,7 +154,7 @@ $(function () {
     /* 한 리스트 = 한 구. 서버(FieldService.oneGu)도 같은 검사를 한다 */
     var gu = D.gu || (items[0] && items[0].sggCd);
     if (gu && p.sggCd && p.sggCd !== gu) {
-      Common.toast('현장확인 리스트에는 한 구 안의 건물만 담을 수 있어요. 이 리스트는 ' + (FM.GU_OFFICE[gu] ? FM.GU_OFFICE[gu].name.replace('청', '') : gu) + ' 리스트입니다.');
+      Common.toast('방문 리스트에는 한 구 안의 건물만 담을 수 있어요. 이 리스트는 ' + (FM.GU_OFFICE[gu] ? FM.GU_OFFICE[gu].name.replace('청', '') : gu) + ' 리스트입니다.');
       $('.pick-chk[value="' + factorId + '"]').prop('checked', false);
       return;
     }
@@ -218,8 +218,20 @@ $(function () {
   var saving = false;
   function snapshot() { return [$.trim($('#title').val()), mode, items.map(function (it) { return it.factorId; }).join(',')].join('|'); }
   var saved = snapshot();
+  var savedIds = items.map(function (it) { return it.factorId; });
   $('#btnBackList').on('click', function (e) {
-    if (snapshot() !== saved && !confirm('저장하지 않은 변경 내용이 있습니다. 저장하지 않고 목록으로 돌아갈까요?')) e.preventDefault();
+    if (snapshot() === saved) return;
+    e.preventDefault();
+    var href = this.href, now = items.map(function (it) { return it.factorId; });
+    var addN = now.filter(function (id) { return savedIds.indexOf(id) < 0; }).length;
+    var rmN = savedIds.filter(function (id) { return now.indexOf(id) < 0; }).length;
+    var sub = [addN ? '건물 ' + addN + '개 추가' : '', rmN ? (addN ? '' : '건물 ') + rmN + '개 뺌' : ''].filter(Boolean).join(' · ');
+    Common.dialog({
+      title: '저장하지 않은 변경 내용이 있어요',
+      html: Common.dlgTarget($.trim($('#title').val()) || '새 리스트', (sub || '이름 · 순서 · 이동수단 변경') + ' (저장 전)',
+        '지금 목록으로 가면 이 변경 내용은 사라집니다.'),
+      cancelText: '계속 편집', okText: '저장 안 하고 나가기'
+    }).done(function (ok) { if (ok) { leaving = true; location.href = href; } });
   });
   $(window).on('beforeunload', function () { if (!saving && snapshot() !== saved && !leaving) return '저장하지 않은 변경 내용이 있습니다.'; });
   var leaving = false;

@@ -252,7 +252,9 @@ public class ArchiveService {
 
 	// 보관함 목록 한 페이지 (archive.do). 상세 필터 값은 여기서 정리한다
 	public PageTO<ArchiveRowTO> getArchivePage(AnalysisCriteriaTO c) {
-		if (c.getSize() <= 0 || c.getSize() > 100) c.setSize(20);
+		// 한 페이지 줄 수 : 화면 높이에 맞춰 archive.js 가 size 로 보낸다 (2026-11-29, 5~30). 없으면 20
+		if (c.getSize() <= 0) c.setSize(20);
+		else c.setSize(Math.max(5, Math.min(30, c.getSize())));
 		if (c.getFactors() != null) {
 			List<String> ok = new ArrayList<>();
 			for (String k : c.getFactors()) if ((c.isModelB() ? FILTER_AREAS_B : FILTER_FACTORS).contains(k)) ok.add(k);
@@ -423,7 +425,7 @@ public class ArchiveService {
 	public long addCheck(long userId, String bldId, String visitedAt, String result, Map<String, String> checks,
 			List<String> added, String content, Integer scoreAdj) {
 		Long planId = dao.getPlanByBld(userId, bldId);
-		if (planId == null) throw new IllegalStateException("현장확인 리스트에 먼저 담아 주세요.");
+		if (planId == null) throw new IllegalStateException("방문 리스트에 먼저 담아 주세요.");
 		if (result == null || result.isBlank()) result = "MET";
 		if (!VISIT_RESULTS.contains(result)) throw new IllegalArgumentException("방문 결과를 확인해 주세요.");
 		String visited = parseVisitedAt(visitedAt);           // null = 지금

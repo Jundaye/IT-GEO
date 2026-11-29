@@ -5,7 +5,7 @@
 <c:set var="isNew" value="${field.surveyId == 0}"/>
 <%-- 처음 탭 : 추천받기. 직접 고르기에서 저장하다 돌아왔거나(msg) ?tab=pick 이면 직접 고르기 --%>
 <c:set var="startTab" value="${(isNew and empty msg and param.tab != 'pick') ? 'rec' : 'pick'}"/>
-<c:set var="pageTitle" value="현장 확인 리스트 ${isNew ? '만들기' : '편집'}"/>
+<c:set var="pageTitle" value="방문 리스트 ${isNew ? '만들기' : '편집'}"/>
 <c:set var="pageCss" value="pages"/>
 <c:set var="activeMenu" value="field"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
@@ -19,7 +19,7 @@
 
 <div class="page fe-page" id="fePage" data-tab="${startTab}">
   <div class="page-head" style="margin-bottom:23px">
-    <h1>현장 확인 리스트 ${isNew ? '만들기' : '편집'}</h1>
+    <h1>방문 리스트 ${isNew ? '만들기' : '편집'}</h1>
     <div class="right"><a class="btn btn-primary" id="btnBackList" href="${ctx}/fieldlist.do">‹ 목록으로</a></div>
   </div>
   <c:if test="${not empty msg}"><div class="flash"><c:out value="${msg}"/></div></c:if>
@@ -76,11 +76,11 @@
       </div>
 
       <%-- 가운데 화살표 : 보관함 건물 → 리스트에 담는 방향 --%>
-      <div class="fe-arrow" aria-hidden="true"><span>→</span><small>담기</small></div>
+      <div class="fe-arrow" aria-hidden="true"><span>→</span></div>   <%-- 2026-11-29 : 아래 "담기" 글자 뺌 --%>
 
       <%-- 오른쪽 : 리스트 이름 · 순서 --%>
       <div class="card">
-        <div class="card-head"><h3><c:out value="${empty field.title ? '새 현장확인 리스트' : field.title}"/><c:if test="${isNew}"><span class="badge fe-draft">저장 전</span></c:if></h3></div>
+        <div class="card-head"><h3><c:out value="${empty field.title ? '새 방문 리스트' : field.title}"/><c:if test="${isNew}"><span class="badge fe-draft">저장 전</span></c:if></h3></div>
         <div class="fe-title"><span>✎</span><input class="field" name="title" id="title" value="<c:out value='${field.title}'/>" placeholder="${field.surveyId > 0 ? '리스트 이름 (비워 두면 원래 이름 유지)' : '리스트 이름 (비워 두면 새 리스트1, 새 리스트2 … 로 저장)'}" maxlength="100"></div>
         <div class="fe-tools">
           <label class="fe-start">출발지 <select class="field sel-sm" id="startSel"><option value="11530">구로구청</option><option value="11470">양천구청</option><option value="11560">영등포구청</option></select></label>
@@ -117,7 +117,7 @@
       <div class="rt" data-mode="car" title="자동차 (20km/h)">${icoCar}<span><small>자동차</small><b id="tCar">0</b>분</span></div>
     </div>
     <c:if test="${isNew}">
-      <%-- 추천받기 탭의 지도 표시. 이동시간은 실제 경로(TMAP)를 받았을 때만 숫자가 들어간다. 못 받으면 - 로 둔다 --%>
+      <%-- 추천받기 탭의 지도 표시. 이동시간은 실제 경로(TMAP)를 받으면 그 값, 못 받으면 "약 N" 직선거리 추정 (field-recommend.js resetWalkTimes) --%>
       <div class="map-float tl only-rec" id="recOnlyBox" hidden><label class="chk"><input type="checkbox" id="recOnly"><span>리스트 건물만 보기 (<span id="recOnlyCnt">0</span>)</span></label></div>
       <div class="map-float bl only-rec" id="recLegend"></div>
       <div class="map-float br rt-box only-rec" id="recRtBox" hidden>

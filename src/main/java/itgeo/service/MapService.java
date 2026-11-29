@@ -224,8 +224,10 @@ public class MapService {
 			c.setMaxLng((Math.floor(c.getMaxLng() / cell) + 1) * cell);
 			c.setMaxLat((Math.floor(c.getMaxLat() / cellLat) + 1) * cellLat);
 		}
-		// 모델 B · 우선확인 후보만 : 가운데 숫자 · 링 색 비율은 칸 안 분석 대상 전체, 빨간 배지는 후보 수 (mapper getClusterList). 요청 값은 무시하고 여기서만 정한다
-		c.setClusterAll(c.isModelB() && (c.isFilterCand() || c.isColdFilter()) && c.getScaleBoundary() != null);   // 한파 [현장확인만] 도 같은 방식
+		// 모델 B · 우선확인 후보만 : 링 색 비율은 칸 안 분석 대상 전체, 가운데 숫자 · 빨간 배지는 후보 수 (mapper getClusterList). 요청 값은 무시하고 여기서만 정한다
+		// 2026-11-29 (revision 2-3, 다예 ①) : 가운데 숫자를 지금 보기 기준(후보 수)으로 → 묶음 합 = 목록 = 구 집계 = 후보 수. 전체 건물 수는 allSize (툴팁)
+		boolean candView = c.isModelB() && (c.isFilterCand() || c.isColdFilter()) && c.getScaleBoundary() != null;   // 한파 [현장확인만] 도 같은 방식
+		c.setClusterAll(candView);
 		List<ClusterTO> list;
 		try {
 			list = dao.getClusterList(c);
@@ -233,6 +235,8 @@ public class MapService {
 			c.setClusterAll(false);
 		}
 		for (ClusterTO cl : list) {
+			cl.setAllSize(cl.getSize());
+			if (candView) cl.setSize(cl.getCandCnt());   // 후보가 1곳뿐인 칸은 아래에서 그 후보 건물 핀이 된다
 			if (c.isModelB() && c.getScaleBoundary() != null) cl.setMaxScore(ScoreScale.scaled(cl.getMaxScore(), c.getScaleBoundary(), c.getScaleMax()));
 			cl.setCell(new double[] { cl.getIx() * cell, cl.getIy() * cellLat, (cl.getIx() + 1) * cell, (cl.getIy() + 1) * cellLat });
 			if (cl.getSize() == 1) {   // 칸에 건물이 1동이면 핀으로

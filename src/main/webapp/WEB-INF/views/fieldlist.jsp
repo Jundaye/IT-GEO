@@ -1,7 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
-<c:set var="pageTitle" value="현장 확인 리스트"/>
+<c:set var="pageTitle" value="방문 리스트"/>
 <c:set var="pageCss" value="pages"/>
 <c:set var="activeMenu" value="field"/>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
@@ -22,8 +22,9 @@
     지도 크게   (.map-wide)       = 좁은 리스트 + 큰 지도 + 지도 위에 뜬 경로 카드
   이 화면은 저장된 리스트만 보여 준다. 새로 만드는 일(추천받기 · 직접 고르기)은 [+ 새 현장확인 리스트] 의 만들기 화면에서 한다.
 --%>
-<div class="page">
-  <div class="page-head"><h1>현장 확인 리스트</h1></div>
+<%-- .fx-page : 헤더 아래 남은 높이에 딱 맞춤 (페이지 스크롤 없음, 리스트 칸 안에서만 스크롤). fieldlist.css --%>
+<div class="page fx-page">
+  <div class="page-head"><h1>방문 리스트</h1></div>
   <c:if test="${not empty msg}"><div class="flash"><c:out value="${msg}"/></div></c:if>
   <%-- 추천 리스트를 저장하고 넘어왔을 때의 안내 (아래 스크립트가 채운다) --%>
   <div class="flash" id="flSavedFlash" role="status" hidden></div>
@@ -39,24 +40,24 @@
         <input class="field" name="q" value="<c:out value='${q}'/>" placeholder="리스트 이름 검색">
         <button type="submit" title="검색">⌕</button>
       </form>
-      <a class="btn btn-primary" href="${ctx}/fieldedit.do?listId=0">+ 새 현장확인 리스트</a>
+      <a class="btn btn-primary" href="${ctx}/fieldedit.do?listId=0">+ 새 방문 리스트</a>
     </div>
   </div>
   <div class="fl-divider" style="border-bottom:1px solid var(--line);margin:0 0 16px"></div>
 
   <div class="fx-split list-wide" id="fxSplit">
     <%-- ===== 왼쪽 : 리스트 카드 ===== --%>
+    <%-- 제목 줄 · 카드 목록(이 칸 안에서만 스크롤) · 맨 아래 [+] 상자. 카드는 하나씩 떨어진 상자 + 왼쪽 상태 색 띠 --%>
     <div class="fx-side">
-      <div class="fx-box">
-        <div class="fx-box-head">
-          <h3>내 현장 확인 리스트 <b class="fx-cnt">${fn:length(list)}</b></h3>
-          <small>리스트를 펼치면 오른쪽 지도에 동선과 소요시간이 나옵니다.</small>
-        </div>
+      <div class="fx-box-head">
+        <h3>내 방문 리스트 <b class="fx-cnt">${fn:length(list)}</b></h3>
+        <small>리스트를 펼치면 오른쪽 지도에 동선과 소요시간이 나옵니다.</small>
+      </div>
 
-
+      <div class="fx-list">
         <c:forEach var="f" items="${list}">
           <c:set var="st" value="${f.stage}"/>
-          <div class="fx-card" data-id="${f.surveyId}" data-sgg="${empty f.items ? f.sggCd : f.items[0].sggCd}"
+          <div class="fx-card st-${st}" data-id="${f.surveyId}" data-sgg="${empty f.items ? f.sggCd : f.items[0].sggCd}"
                data-mode="${empty f.moveMode ? 'walk' : fn:toLowerCase(f.moveMode)}" data-title="<c:out value='${f.title}'/>">
             <div class="fx-row">
               
@@ -117,8 +118,8 @@
         <c:if test="${empty list}"><div class="fx-empty">${tab == 'done' ? '완료된 리스트가 없습니다.' : '진행 중인 리스트가 없습니다.'}</div></c:if>
       </div>
 
-      <%-- 새 리스트 만들기 --%>
-      <a class="fx-add" href="${ctx}/fieldedit.do?listId=0" title="새 현장확인 리스트"><span>+</span></a>
+      <%-- 새 리스트 만들기 (제목 줄 버튼과 같은 일. 리스트 칸 맨 아래에 붙어 있다) --%>
+      <a class="fx-add" href="${ctx}/fieldedit.do?listId=0" title="새 방문 리스트"><span>+</span></a>
     </div>
 
     <%-- ===== 가운데 : 리스트 크게 ↔ 지도 크게 ===== --%>
@@ -159,6 +160,7 @@
 <script>
   window.navermap_authFailure = function () { document.getElementById('map').innerHTML = '<div class="map-error"><b>네이버 지도 인증 실패</b></div>'; };
   window.FX_OPEN = '<c:out value="${openId}"/>';   /* fieldlist.do?open=리스트ID : 처음 펼칠 리스트 */
+  window.FX_GU = '<c:out value="${sessionScope.loginMember.sggCd}"/>';   /* 담당 구 (서울시청 = 빈 값) : 펼친 리스트가 없을 때 지도 가운데 */
 </script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=<c:out value='${naverClientId}'/>"></script>
 <script src="${ctx}/resources/js/common.js"></script>
@@ -177,8 +179,10 @@
 
     /* ---------- 지도 ---------- */
     var map = null;
+    /* 처음 가운데 = 담당 구 구청 (서울시청 계정은 첫 리스트의 구, 그것도 없으면 구로구청) */
+    var home = startOf(window.FX_GU || String($('.fx-card').first().data('sgg') || ''));
     if (window.naver && naver.maps && naver.maps.Map) {
-      map = new naver.maps.Map('map', { center: new naver.maps.LatLng(37.4954, 126.8874), zoom: 14, zoomControl: false, mapDataControl: false, scaleControl: false });
+      map = new naver.maps.Map('map', { center: new naver.maps.LatLng(home.lat, home.lng), zoom: 14, zoomControl: false, mapDataControl: false, scaleControl: false });
       $('#zoomIn').on('click', function () { if (map) map.setZoom(map.getZoom() + 1, true); });
       $('#zoomOut').on('click', function () { if (map) map.setZoom(map.getZoom() - 1, true); });
       var prevFail = window.navermap_authFailure;
@@ -231,7 +235,14 @@
       el.style.width = w + 'px'; el.style.height = h + 'px';
       map.setSize(new naver.maps.Size(w, h));
     }
-    function resizeMap() { syncSize(); fitRoute(); }
+    /* 리스트 크게 : 지도 높이 = 오른쪽 칸 높이 − 경로 카드 높이 − 간격. 경로 카드 높이(+ 간격)를 재서 --fx-rc-h 로 넘긴다 (fieldlist.css .fx-map · .fx-toggle-col).
+       지도 크게 · 좁은 화면에서는 쓰지 않으므로 재지 않는다 (경로 카드가 지도 위에 떠 있거나 아래로 쌓임) */
+    function measureRc() {
+      if (narrowMq.matches || mapWide()) return;
+      var rc = document.getElementById('routeCard');
+      $split[0].style.setProperty('--fx-rc-h', (rc.offsetHeight ? rc.offsetHeight + GAP : 0) + 'px');
+    }
+    function resizeMap() { measureRc(); syncSize(); fitRoute(); }
     /* 지도 칸 크기가 바뀌면(버튼 · 창 크기 · 스크롤바 등 무엇 때문이든) 바로 네이버 지도에 알려 준다 */
     if (map && window.ResizeObserver) new ResizeObserver(function () { syncSize(); }).observe(document.getElementById('fxMap'));
 
@@ -270,6 +281,7 @@
       $split.addClass('fx-anim');                         /* ① 경로 카드 · 요인 칸 살짝 사라짐 */
       setTimeout(function () {
         setView(wide, true);                              /* ② 칸 · 지도 높이가 부드럽게 바뀜 */
+        measureRc();                                      /*    리스트 크게로 갈 때 지도 높이 목표값(경로 카드 자리)을 먼저 정해 둔다 */
         applyCols(wide);
         follow(ANIM_MS, function () {
           resizeMap();                                    /* ③ 경로 다시 맞추고 */
@@ -290,6 +302,7 @@
     setView(savedView === 'map', false);                  /* 처음 들어오면 리스트 크게(약도) */
     applyCols(savedView === 'map');
     setTimeout(function () { $split.removeClass('fx-noanim'); }, 50);
+    measureRc();                                          /* 지도가 없어도(인증 실패) 칸 높이 · 가운데 버튼 위치는 맞춘다 */
     if (map) resizeMap();
 
     function clearMap() {
@@ -372,6 +385,7 @@
         $('#fxMapEmpty').text('"' + cur.title + '" 에 담긴 건물이 없습니다.').show();
       } else $('#fxMapEmpty').hide();
       applyStraight();
+      measureRc();                             /* 경로 카드가 다시 보이거나 안내 줄이 바뀌면 지도 높이도 맞춘다 */
       if (!map) return;
       seq++;                                   /* 앞 리스트의 늦은 TMAP 응답은 버린다 */
       clearMap();
@@ -421,9 +435,17 @@
 
     /* 리스트 삭제 */
     $('.fx-del[data-id]').on('click', function () {
-      if (!confirm('"' + $(this).data('title') + '" 리스트를 삭제할까요?\n담긴 건물은 보관함에 그대로 남습니다.')) return;
-      $('#flDeleteId').val($(this).data('id'));
-      $('#flDeleteForm').trigger('submit');
+      /* 대상 상자 아래 줄 = 카드 머리의 "N개 건물 · N개 완료 · 구 동" → "건물 N개 · N개 완료 · 구 동" */
+      var id = $(this).data('id'), sub = $.trim($(this).closest('.fx-card').find('.fx-row .tx small').first().text()).replace(/^(\d+)개 건물/, '건물 $1개');
+      Common.dialog({
+        title: '리스트를 삭제할까요?',
+        html: Common.dlgTarget(String($(this).data('title')), sub, '담긴 건물은 보관함에 그대로 남습니다.'),
+        okText: '삭제'
+      }).done(function (ok) {
+        if (!ok) return;
+        $('#flDeleteId').val(id);
+        $('#flDeleteForm').trigger('submit');
+      });
     });
 
     /* [면담 완료] : 누르면 바로 방문 결과가 면담으로 저장되므로 저장 전에 한 번 묻는다 (저장 처리 자체는 예전 그대로 fieldcheck.do) */
@@ -498,11 +520,11 @@
         : name + ' 리스트를 저장했습니다. ' + saved.dateLabel + ' 업무 캘린더에도 넣었습니다.').prop('hidden', false);
     })();
 
-    /* 처음 : ?open= 의 리스트, 없으면 첫 리스트를 펼친다 */
+    /* 처음 : ?open= 의 리스트(저장하고 넘어왔을 때)만 펼친다. 없으면 전부 닫힌 채로 두고 지도는 담당 구 가운데 + 안내 */
     var $first = window.FX_OPEN ? $('.fx-card[data-id="' + window.FX_OPEN + '"]') : $();
-    if (!$first.length) $first = $('.fx-card').first();
-    if ($first.length) { $first.addClass('open'); show($first); if (window.FX_OPEN) $first[0].scrollIntoView({ block: 'nearest' }); }
-    else { $('#routeCard').hide(); $('#fxMapEmpty').text('현장 확인 리스트가 없습니다. [+ 새 현장확인 리스트] 로 만들어 보세요.').show(); }
+    if ($first.length) { $first.addClass('open'); show($first); $first[0].scrollIntoView({ block: 'nearest' }); }
+    else if ($('.fx-card').length) { $('#fxMapEmpty').text('왼쪽에서 리스트를 펼치면 동선과 소요시간이 나옵니다.').show(); }
+    else { $('#routeCard').hide(); measureRc(); $('#fxMapEmpty').text('방문 리스트가 없습니다. [+ 새 방문 리스트] 로 만들어 보세요.').show(); }
   });
 </script>
 </body>

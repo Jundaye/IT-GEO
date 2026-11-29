@@ -89,7 +89,7 @@ public class ArchiveController {
 		MemberTO member = member(session);
 		int n = archiveService.deleteArchive(member.getUserId(), factorIds);
 		int asked = factorIds == null ? 0 : factorIds.size();
-		ra.addFlashAttribute("msg", n + "건을 보관함에서 뺐습니다." + (asked > n ? " (현장확인 리스트에 담긴 " + (asked - n) + "건은 남겨 둠)" : ""));
+		ra.addFlashAttribute("msg", n + "건을 보관함에서 뺐습니다." + (asked > n ? " (방문 리스트에 담긴 " + (asked - n) + "건은 남겨 둠)" : ""));
 		return "redirect:archive.do";
 	}
 

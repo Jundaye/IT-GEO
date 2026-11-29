@@ -128,7 +128,7 @@ public class FieldController {
 			return "redirect:archive.do";
 		}
 		if (id == 0) return "redirect:archive.do";
-		ra.addFlashAttribute("msg", factorIds.size() + "건을 현장확인 리스트에 담았습니다.");
+		ra.addFlashAttribute("msg", factorIds.size() + "건을 방문 리스트에 담았습니다.");
 		return "redirect:fieldedit.do?listId=" + id;
 	}
 

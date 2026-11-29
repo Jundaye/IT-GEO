@@ -190,7 +190,7 @@ public class FieldService {
 		String fixed = userGu != null && !userGu.isBlank() ? userGu : listGu;
 		List<String> gus = factorIds.isEmpty() ? new ArrayList<>() : dao.getFactorSggList(factorIds);
 		if (gus.size() > 1)
-			throw new IllegalArgumentException("현장확인 리스트에는 한 구 안의 건물만 담을 수 있습니다. 구가 다른 건물은 따로 리스트를 만들어 주세요.");
+			throw new IllegalArgumentException("방문 리스트에는 한 구 안의 건물만 담을 수 있습니다. 구가 다른 건물은 따로 리스트를 만들어 주세요.");
 		if (fixed != null && !gus.isEmpty() && !fixed.equals(gus.get(0)))
 			throw new IllegalArgumentException(ArchiveService.guName(fixed) + " 리스트에는 " + ArchiveService.guName(gus.get(0)) + " 건물을 담을 수 없습니다.");
 		return fixed != null ? fixed : gus.isEmpty() ? null : gus.get(0);

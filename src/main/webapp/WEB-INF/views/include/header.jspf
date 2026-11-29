@@ -15,7 +15,7 @@
   </a>
   <nav class="gnb">
     <a href="${ctx}/map.do"       class="${activeMenu == 'map' ? 'active' : ''}">취약시설 분석</a>
-    <a href="${ctx}/fieldlist.do" class="${activeMenu == 'field' ? 'active' : ''}">현장 확인 리스트</a>
+    <a href="${ctx}/fieldlist.do" class="${activeMenu == 'field' ? 'active' : ''}">방문 리스트</a>
     <a href="${ctx}/calendar.do"  class="${activeMenu == 'calendar' ? 'active' : ''}">업무 캘린더</a>
     <a href="${ctx}/archive.do"   class="${activeMenu == 'archive' ? 'active' : ''}">보관함</a>
     <a href="${ctx}/dashboard.do" class="${activeMenu == 'dashboard' ? 'active' : ''}">대시보드</a>
