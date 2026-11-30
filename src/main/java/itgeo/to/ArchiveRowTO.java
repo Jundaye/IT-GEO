@@ -69,4 +69,6 @@ public class ArchiveRowTO {
 	@com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) private String scoreBasis;
 	/** 폭우 시나리오 점수로 저장했는지 (기본 B 환산 점수와 다른 기준) */
 	@com.fasterxml.jackson.annotation.JsonIgnore public boolean isRainBasis() { return "B 폭우".equals(scoreBasis); }
+	/** 한파 보기에서 저장했는지 ("B 기본 + 한파 현장확인 표시", 2026-11-30 화면 "한파" 표시용) */
+	@com.fasterxml.jackson.annotation.JsonIgnore public boolean isColdBasis() { return scoreBasis != null && scoreBasis.contains("한파"); }
 }

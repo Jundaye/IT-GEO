@@ -61,7 +61,6 @@
                data-mode="${empty f.moveMode ? 'walk' : fn:toLowerCase(f.moveMode)}" data-title="<c:out value='${f.title}'/>">
             <div class="fx-row">
               
-              <i class="fx-dot st-${st}"></i>
               <div class="tx">
                 <b><c:out value="${f.title}"/></b>
                 <small>${f.itemCnt}개 건물 · ${f.doneCnt}개 완료<c:if test="${not empty f.emdNm}"> · <c:out value="${f.guName}"/> <c:out value="${f.emdNm}"/></c:if></small>
@@ -85,7 +84,7 @@
                   </div>
                   <span class="bd"><span class="badge scen scen-${it.scenKey}" title="<c:out value='${it.scenTitle}'/>"><c:out value="${it.scenLabel}"/></span></span>
                   <span class="fac"><c:out value="${empty it.factorText ? '해당 요인 없음' : it.factorText}"/><small> · 취약 가구 ${it.vulnHhCnt}</small></span>
-                  <div class="sc"><b>${it.score}</b><small>취약도</small><c:choose><c:when test="${it.scoreModel == 'b'}"><small class="tag-model b" title="점수 모델 B 환산 점수로 저장 (80점 이상 = 우선확인 후보)">B 환산</small></c:when><c:when test="${scoreModelB}"><small class="tag-model" title="산식 정보 없이 저장된 기존 점수. 지금 화면의 환산 점수와 기준이 다를 수 있습니다">기존</small></c:when></c:choose></div>
+                  <div class="sc"><b>${it.score}</b></div>   <%-- 2026-11-30 다예 : "취약도" · "B 환산" · "기존" 글자 뺌 (점수 숫자만) --%>
                   <div class="ck">
                     <c:choose>
                       <c:when test="${it.checked}"><span class="badge done"><c:out value="${it.outcomeLabel}"/></span></c:when>

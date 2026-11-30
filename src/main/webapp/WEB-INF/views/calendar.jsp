@@ -109,6 +109,9 @@
     var openDay = {};   /* 오른쪽 위 : 펼친 일정 (scheduleId) */
     var openAll = {};   /* 오른쪽 아래 : 펼친 리스트 (surveyId) */
     var page = { day: 1, all: 1 };   /* 오른쪽 위 · 아래 지금 페이지 */
+    /* workcal.css .wc-pager 높이. 2026-11-30 : 아래(fillPaged 옆)에 있으면 달력이 처음 일정을 받아 오른쪽을 그릴 때 아직 undefined 라
+       한 페이지 개수가 NaN → 지금 페이지도 NaN 으로 굳어 [1] 을 눌러야 목록이 나왔다. 그래서 맨 위로 올림 */
+    var PAGER_H = 40;
     var NARROW = window.matchMedia('(max-width: 1100px)');   /* 좁은 화면 = 한 줄로 쌓고 페이지 없이 늘어남 (workcal.css 와 같은 기준) */
     function dayLabel(dateStr) { var d = new Date(dateStr + 'T00:00:00'); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WEEK[d.getDay()] + ')'; }
     function dayShort(dateStr) { var d = new Date(dateStr + 'T00:00:00'); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
@@ -294,7 +297,6 @@
     }
 
     /* ---------- 페이지 나누기 : 한 페이지 개수 = 칸 높이 ÷ 카드(접힌 머리 줄) 높이. 넘치면 아래에 ‹ 1 2 3 › ---------- */
-    var PAGER_H = 40;   /* workcal.css .wc-pager 높이 */
     function fillPaged($body, $pager, cards, avail, key) {
       $body.empty(); $pager.empty().hide();
       if (!cards.length) return;
@@ -306,8 +308,9 @@
         per = Math.max(1, Math.floor(avail / h));
         if (cards.length > per) per = Math.max(1, Math.floor((avail - PAGER_H) / h));
       }
-      var pages = Math.ceil(cards.length / per);
-      page[key] = Math.min(Math.max(1, page[key]), pages);
+      if (!(per >= 1)) per = cards.length;                       /* 혹시 계산이 어긋나도 목록은 보이게 */
+      var pages = Math.max(1, Math.ceil(cards.length / per));
+      page[key] = Math.min(Math.max(1, page[key] || 1), pages);   /* NaN · 0 이면 1페이지 */
       cards.slice((page[key] - 1) * per, page[key] * per).forEach(function ($c) { $body.append($c); });
       if (pages > 1) $pager.append(pagerBtns(page[key], pages)).css('display', 'flex');
     }
@@ -398,6 +401,17 @@
         renderSide();
       }, 120);
     });
+    /* 2026-11-30 : 처음 그릴 때 오른쪽 칸 높이가 아직 0 이라 한 페이지 1개로 계산돼, [1] 을 눌러야 목록이 제대로 나오던 문제.
+       오른쪽 칸 크기가 정해지거나 바뀌면 그때 다시 계산한다 (글꼴 · 달력 높이가 늦게 정해져도 맞춰짐) */
+    var lastSideH = -1;
+    function refitSide() {
+      var h = Math.round($('#wcSideCol').height() || 0);
+      if (h > 0 && h !== lastSideH) { lastSideH = h; renderSide(); }
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(refitSide); }).observe(document.getElementById('wcSideCol'));
+    requestAnimationFrame(refitSide);
+    $(window).on('load', refitSide);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitSide);
   });
 </script>
 </body>

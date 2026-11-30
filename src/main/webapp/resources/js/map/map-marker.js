@@ -73,7 +73,22 @@ window.MapMarker = (function () {
       zIndex: zIndex
     });
     naver.maps.Event.addListener(m.mk, 'click', function () { if (handlers.onMarkClick) handlers.onMarkClick(m); });
+    if (m.kind === 'cluster') {   // 2026-11-30 : 도넛에 마우스를 올리면 그 도넛에 묶인 건물 범위를 아주 옅은 네모로
+      naver.maps.Event.addListener(m.mk, 'mouseover', function () { showExtent(m.data.extent); });
+      naver.maps.Event.addListener(m.mk, 'mouseout', hideExtent);
+    }
   }
+  /* 도넛이 묶은 건물 범위 네모 (하나만 재사용). 건물이 거의 한 점이어도 보이게 사방 약 15m 여유 */
+  var extentBox = null;
+  function showExtent(e) {
+    if (noMap() || !e || !(e[2] >= e[0])) return;
+    var pad = 0.00015, w = e[0] - pad, s = e[1] - pad, ea = e[2] + pad, n = e[3] + pad;
+    var path = [LL(s, w), LL(s, ea), LL(n, ea), LL(n, w)];
+    if (!extentBox) extentBox = new naver.maps.Polygon({ map: map, paths: [path], fillColor: '#4a8fe0', fillOpacity: 0.05,
+      strokeColor: '#4a8fe0', strokeOpacity: 0.3, strokeWeight: 1, clickable: false, zIndex: 1 });
+    else { extentBox.setPaths([path]); extentBox.setMap(map); }
+  }
+  function hideExtent() { if (extentBox) extentBox.setMap(null); }
   /* 핀 오른쪽 위 배지 (2026-11-25). 확인 완료 = 내 최근 방문이 면담일 때만 파란 ✓. 방문은 했지만 부재 · 거부 · 보류로 끝났으면 회색 점 */
   function visitBadge(b) {
     if (b.checked) return '<i class="kpin-check" title="확인 완료">✓</i>';
@@ -128,7 +143,7 @@ window.MapMarker = (function () {
         var q = kept[i].p, dx = p[0] - q[0], dy = p[1] - q[1];
         if (dx * dx + dy * dy < C.MERGE_PX * C.MERGE_PX) hit = kept[i];
       }
-      if (!hit) { kept.push({ p: p, c: $.extend({}, c, { hist: c.hist.slice() }) }); return; }
+      if (!hit) { kept.push({ p: p, c: $.extend({}, c, { hist: c.hist.slice(), extent: c.extent ? c.extent.slice() : null }) }); return; }
       var k = hit.c, tot = k.size + c.size;
       k.lat = (k.lat * k.size + c.lat * c.size) / tot;
       k.lng = (k.lng * k.size + c.lng * c.size) / tot;
@@ -138,6 +153,7 @@ window.MapMarker = (function () {
       k.checkedCnt = (k.checkedCnt || 0) + (c.checkedCnt || 0);
       k.maxScore = Math.max(k.maxScore, c.maxScore);
       for (var j = 0; j < k.hist.length; j++) k.hist[j] += c.hist[j] || 0;
+      if (k.extent && c.extent) k.extent = [Math.min(k.extent[0], c.extent[0]), Math.min(k.extent[1], c.extent[1]), Math.max(k.extent[2], c.extent[2]), Math.max(k.extent[3], c.extent[3])];   // 합친 도넛 = 두 범위를 합침
       hit.p = px(k);
     });
     return kept.map(function (k) { return k.c; });
@@ -149,6 +165,7 @@ window.MapMarker = (function () {
     marks[m.key] = m;
   }
   function removeMark(m) {
+    if (m.kind === 'cluster') hideExtent();   // 지도가 다시 그려지면 네모도 지운다
     m.mk.setMap(null);
     delete marks[m.key];
     if (m.kind === 'building' && pinById[m.data.bldId] === m) delete pinById[m.data.bldId];

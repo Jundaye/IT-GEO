@@ -160,6 +160,13 @@ public class MobileService implements InitializingBean, DisposableBean {
 	}
 
 	/** 사진 보기 : 파일 경로. 관할 밖 건물이면 ForbiddenException, 없으면 null */
+	/** AI 보고서 사진 판독용 (2026-11-30) : 이미 관할 확인을 거친 기록의 사진(PhotoTO.fileName) → 파일. 없거나 폴더 밖이면 null. DB 는 다시 읽지 않는다 */
+	public Path photoPath(PhotoTO p) {
+		if (p == null || p.getFileName() == null) return null;
+		Path f = uploadRoot().resolve(p.getFileName()).normalize();
+		return f.startsWith(uploadRoot()) && Files.isRegularFile(f) ? f : null;
+	}
+
 	public Path getPhotoFile(MemberTO member, long photoId) {
 		PhotoTO p = dao.getPhoto(photoId);
 		if (p == null) return null;

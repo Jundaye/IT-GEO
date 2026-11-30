@@ -93,7 +93,8 @@ $(function () {
   (function fitRows() {
     var $t = $('#archiveTbl'), $rows = $t.find('tbody tr[data-id]');
     if (!$rows.length) return;
-    var MIN = 5, MAX = 30, PAGER = 32 + 16, BOTTOM = 24;                 // 페이지 번호 줄(높이 + 위 여백) · 아래 여백
+    var MIN = 5, MAX = 30, PAGER = 32 + 16;                              // 페이지 번호 줄(높이 + 위 여백)
+    var BOTTOM = (parseFloat($('.arc-page').css('padding-bottom')) || 20) + 4;   // 페이지 아래 여백 (+ 테두리 여유)
     var rowH = $rows.first().outerHeight() || 56;
     var top = $t.find('tbody')[0].getBoundingClientRect().top + window.scrollY;
     var n = Math.max(MIN, Math.min(MAX, Math.floor((window.innerHeight - top - PAGER - BOTTOM) / rowH)));

@@ -39,11 +39,11 @@
         <div class="sub"><c:out value="${b.addr}"/> · <c:out value="${empty b.useNm ? '용도 미상' : b.useNm}"/>
           <c:if test="${b.grndFlr != null}"> · 지상 ${b.grndFlr}층</c:if><c:if test="${b.ugrndFlr != null and b.ugrndFlr > 0}"> / 지하 ${b.ugrndFlr}층</c:if>
         </div>
-        <%-- "환산 82 → 84  현장 보정 +2" + 회색 "B 환산 · 원점수 51.20 · 11-12 "보관함 이름"에 저장" --%>
+        <%-- "취약도 82 → 84  현장 보정 +2" + 회색 "11-12 "보관함 이름"에 저장". 2026-11-30 다예 : "B 환산" · "기존" · "원점수" 뺌, "B 폭우" → "폭우" · 한파 저장분은 "한파"  --%>
         <div class="ad-score-line">
-          <b>${d.factor.scoreModel == 'b' ? '환산' : '취약도'} ${d.savedScore}<c:if test="${d.scoreAdj != 0}"> → ${d.adjustedScore}</c:if></b>
+          <b>취약도 ${d.savedScore}<c:if test="${d.scoreAdj != 0}"> → ${d.adjustedScore}</c:if></b>
           <c:if test="${d.scoreAdj != 0}"><span class="ad-adj">현장 보정 ${d.adjText}</span></c:if>
-          <small class="muted"><c:if test="${not empty d.factor}"><c:choose><c:when test="${d.factor.scoreModel == 'b' and d.factor.rainBasis}"><span title="폭우 시나리오 기준 우선확인 점수(환산)로 저장. 기본 B 환산 점수와 산식 · 환산 기준이 다릅니다">B 폭우</span> · </c:when><c:when test="${d.factor.scoreModel == 'b'}"><span title="점수 모델 B 환산 점수로 저장 (80점 이상 = 우선확인 후보)<c:if test="${not empty d.factor.scoreBasis}"> · <c:out value="${d.factor.scoreBasis}"/></c:if>">B 환산</span> · </c:when><c:when test="${scoreModelB}"><span title="산식 정보 없이 저장된 기존 점수. 지금 화면의 환산 점수와 기준이 다를 수 있습니다">기존</span> · </c:when></c:choose><c:if test="${not empty d.factor.rawText}"><span title="원점수 = 환산 전 계산 점수 (저장 당시)">원점수 ${d.factor.rawText}</span> · </c:if>${fn:length(d.factor.evaluatedAt) >= 10 ? fn:substring(d.factor.evaluatedAt, 5, 10) : d.factor.evaluatedAt} "<c:out value="${d.factor.title}"/>"에 저장</c:if><c:if test="${empty d.factor}">보관함에 없는 건물 · 지금 기준 점수</c:if></small>
+          <small class="muted"><c:if test="${not empty d.factor}"><c:choose><c:when test="${d.factor.scoreModel == 'b' and d.factor.rainBasis}"><span title="폭우 시나리오 기준 점수로 저장 (기본 점수와 기준이 다릅니다)">폭우</span> · </c:when><c:when test="${d.factor.scoreModel == 'b' and d.factor.coldBasis}"><span title="기본 점수 + 한파 현장확인 표시로 저장">한파</span> · </c:when></c:choose>${fn:length(d.factor.evaluatedAt) >= 10 ? fn:substring(d.factor.evaluatedAt, 5, 10) : d.factor.evaluatedAt} "<c:out value="${d.factor.title}"/>"에 저장</c:if><c:if test="${empty d.factor}">보관함에 없는 건물 · 지금 기준 점수</c:if></small>
         </div>
         <%-- 정보 한 줄 : 값이 없는 칸은 쓰지 않는다 --%>
         <div class="ad-meta">

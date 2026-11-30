@@ -257,7 +257,9 @@
 		     , SUM(t.score >= #{band60Raw} AND t.score &lt; #{band80Raw}) h_orange
 		     , SUM(t.score >= #{band40Raw} AND t.score &lt; #{band60Raw}) h_yellow
 		     , SUM(t.score &lt; #{band40Raw})                        h_green
-		     , MIN(t.lng) min_lng, MIN(t.lat) min_lat, MAX(t.lng) max_lng, MAX(t.lat) max_lat
+		     /* 범위(extent) = 도넛 숫자에 들어간 건물들(cand)의 범위. 도넛을 누르면 이 범위로 확대 · 마우스를 올리면 옅은 네모 (2026-11-30) */
+		     , MIN(CASE WHEN t.cand = 1 THEN t.lng END) min_lng, MIN(CASE WHEN t.cand = 1 THEN t.lat END) min_lat
+		     , MAX(CASE WHEN t.cand = 1 THEN t.lng END) max_lng, MAX(CASE WHEN t.cand = 1 THEN t.lat END) max_lat
 		     , MAX(CASE WHEN t.cand = 1 THEN t.bld_id END) one_bld_id, MAX(CASE WHEN t.cand = 1 THEN t.bld_nm END) one_bld_nm
 		     , MAX(CASE WHEN t.cand = 1 THEN t.addr END) one_addr, MAX(CASE WHEN t.cand = 1 THEN t.use_nm END) one_use_nm
 		  FROM (

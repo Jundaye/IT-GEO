@@ -84,6 +84,27 @@ $(function () {
     if (zoom == null || zoom === map.getZoom()) map.panTo(LL(lat, lng));
     else map.morph(LL(lat, lng), zoom);
   };
+  /* 도넛을 누르면 (2026-11-30) : 그 도넛에 묶인 건물 범위 e = [minLng, minLat, maxLng, maxLat] 가 화면에 다 들어오는 줌 · 중심으로.
+     fitBounds 는 애니메이션 중이라 줌 값을 바로 못 읽어 직접 계산한다 (웹 메르카토르 256px 타일).
+     위 · 아래 · 왼쪽 여백 + 오른쪽은 열린 패널 폭만큼 비우고, 적어도 한 단계 확대 · 최대 줌 18 */
+  var flyToExtent = function (e) {
+    if (!live()) return;
+    var mx = function (lng) { return (lng + 180) / 360 * 256; };
+    var my = function (lat) { var s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256; };
+    var lngOf = function (x) { return x / 256 * 360 - 180; };
+    var latOf = function (y) { var n = Math.PI - 2 * Math.PI * y / 256; return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
+    var rp = $('#panelRight').hasClass('open') ? ($('#panelRight').outerWidth() || 0) : 0;
+    var pad = { top: 120, right: rp + 60, bottom: 120, left: 60 };
+    var w = Math.max(100, $map.width() - pad.left - pad.right), h = Math.max(100, $map.height() - pad.top - pad.bottom);
+    var dx = Math.max(1e-9, mx(e[2]) - mx(e[0])), dy = Math.max(1e-9, my(e[1]) - my(e[3]));
+    var fit = Math.floor(Math.min(Math.log2(w / dx), Math.log2(h / dy)));
+    var z = Math.min(C.ZOOM.BUILDING, Math.max(zoomNow() + 1, fit));
+    var k = Math.pow(2, z);   // 범위 가운데가 "패널을 뺀 영역" 가운데에 오도록 중심을 옮긴다
+    var cx = (mx(e[0]) + mx(e[2])) / 2 + (pad.right - pad.left) / 2 / k;
+    var cy = (my(e[1]) + my(e[3])) / 2 + (pad.bottom - pad.top) / 2 / k;
+    state.quietUntil = Date.now() + 2500;
+    map.morph(LL(latOf(cy), lngOf(cx)), z);
+  };
   /* 동을 고르면 그 동 건물들의 범위로 (bbox = [minLng, minLat, maxLng, maxLat]) */
   var fitTo = function (box) {
     if (!live() || !box) return;
@@ -463,8 +484,12 @@ $(function () {
     mode: function () { return modeOf(zoomNow()); },
     onMarkClick: function (m) {
       if (m.kind === 'cluster') {
-        flyTo(m.data.lat, m.data.lng, Math.max(C.ZOOM.BUILDING, zoomNow() + 1));   // 묶음 → 확대
-        if (C.MODEL_B && state.analyzed) showResultPanel();                         // 모델 B : 묶음을 누르면 결과 목록도 연다 (2026-11-25)
+        /* 묶음 → 확대 (2026-11-30) : 예전엔 도넛 중심으로 줌 18 까지 바로 들어가 묶인 건물 일부가 화면 밖으로 나갔다 (숫자 6 인데 4개만 보임).
+           이제 도넛에 묶인 건물 범위(extent)가 다 들어오게 맞춘다. 적어도 한 단계는 확대, 최대 줌 18 */
+        if (C.MODEL_B && state.analyzed) showResultPanel();                         // 모델 B : 묶음을 누르면 결과 목록도 연다 (2026-11-25). 패널 폭만큼 오른쪽을 비우려고 먼저 연다
+        var e = m.data.extent;
+        if (e && e[2] >= e[0] && e[3] >= e[1]) flyToExtent(e);
+        else flyTo(m.data.lat, m.data.lng, Math.max(C.ZOOM.BUILDING, zoomNow() + 1));
       }
       else {
         selectBuilding(m.data, false);

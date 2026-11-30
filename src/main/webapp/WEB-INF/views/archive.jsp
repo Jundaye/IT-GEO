@@ -11,7 +11,8 @@
 <body>
 <%@ include file="/WEB-INF/views/include/header.jspf" %>
 
-<div class="page">
+<%-- 2026-11-30 : arc-page = 헤더 아래 높이를 꽉 채우고 페이지 번호를 화면 맨 아래에 (1920×1080 한 화면) --%>
+<div class="page arc-page">
   <div class="page-head"><h1>보관함</h1></div>
   <c:if test="${not empty msg}"><div class="flash"><c:out value="${msg}"/></div></c:if>
 
@@ -90,7 +91,6 @@
       <div class="fd-row"><span class="fd-label">점수 구간</span>
         <div class="fd-opts">
           <label class="chk"><input type="checkbox" name="bands" value="80" ${fn:contains(bandsSel, ',80,') ? 'checked' : ''}> 80점 이상</label>
-          <c:if test="${scoreModelB}"><small class="muted" title="기존 점수와 B 환산 점수가 함께 있으면 같은 숫자라도 기준이 다릅니다">저장 점수 기준</small></c:if>
           <label class="chk"><input type="checkbox" name="bands" value="60" ${fn:contains(bandsSel, ',60,') ? 'checked' : ''}> 60~79점</label>
           <label class="chk"><input type="checkbox" name="bands" value="40" ${fn:contains(bandsSel, ',40,') ? 'checked' : ''}> 40~59점</label>
           <span class="muted">(저장 당시 점수)</span>
@@ -160,7 +160,7 @@
         <td><span class="badge scen scen-${r.scenKey}" title="<c:out value='${r.scenTitle}'/>"><c:out value="${r.scenLabel}"/></span></td>
         <td><c:out value="${empty r.factorText ? '-' : r.factorText}"/><c:if test="${r.vulnHhCnt > 0}"> <small class="muted">· 취약 가구 ${r.vulnHhCnt}</small></c:if></td>
         <%-- 점수 색 = 지도 핀 구간 색 (map-config.js LEVELS : 80 / 60 / 40) --%>
-        <td><span class="score-bar ${r.score >= 80 ? 'lv-red' : r.score >= 60 ? 'lv-orange' : r.score >= 40 ? 'lv-yellow' : 'lv-green'}"><i><b style="width:${r.score}%"></b></i><span>${r.score}</span></span><c:if test="${not empty r.rawText}"><small class="raw-score" title="원점수 = 환산 전 계산 점수 (저장 당시)">(원점수 ${r.rawText})</small></c:if><c:choose><c:when test="${r.scoreModel == 'b' and r.rainBasis}"><small class="tag-model b rain" title="폭우 시나리오 기준 우선확인 점수(환산)로 저장. 기본 B 환산 점수와 산식 · 환산 기준이 다릅니다">B 폭우</small></c:when><c:when test="${r.scoreModel == 'b'}"><small class="tag-model b" title="점수 모델 B 환산 점수로 저장 (80점 이상 = 우선확인 후보)<c:if test="${not empty r.scoreBasis}"> · <c:out value="${r.scoreBasis}"/></c:if>">B 환산</small></c:when><c:when test="${scoreModelB}"><small class="tag-model" title="산식 정보 없이 저장된 기존 점수. 지금 화면의 환산 점수와 기준이 다를 수 있습니다">기존</small></c:when></c:choose></td>
+        <td><span class="score-bar ${r.score >= 80 ? 'lv-red' : r.score >= 60 ? 'lv-orange' : r.score >= 40 ? 'lv-yellow' : 'lv-green'}"><i><b style="width:${r.score}%"></b></i><span>${r.score}</span></span><%-- 2026-11-30 다예 : 점수 옆 "원점수" · "B 환산" · "기존" · "B 폭우" 표시 뺌. 폭우 · 한파는 왼쪽 구분 칸 배지로 보인다 --%></td>
         <td>${r.priorityRank}위</td>
         <%-- 상태 = 신규 / 진행중 / 완료됨. 방문 기록이 있으면 그 결과를 옆에 작게 (부재 · 재방문 필요, 방문 거부, 조사 보류, 재방문 완료) --%>
         <td><span class="badge ${fn:toLowerCase(r.status)}"><c:out value="${r.statusLabel}"/></span><c:if test="${not empty r.outcomeLabel and r.outcome != 'DONE'}"><small class="muted" style="display:block;margin-top:2px"><c:out value="${r.outcomeLabel}"/></small></c:if></td>
