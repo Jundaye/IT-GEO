@@ -419,9 +419,21 @@
         if (c !== cur) return;
         applyStraight();
         loadRoute();
-        Common.toast(MODE_NM[mode] + ' 기준으로 저장했습니다.');
+        mapToast(MODE_NM[mode] + ' 기준으로 저장했습니다.');
       });
     });
+    /* 지도 위 가운데에 뜨는 알림 (2026-12-01) : 공통 토스트(#app-toast)를 지도 윗변 아래 10px 로 옮겨 띄운다.
+       화면 아래 가운데에 뜨면 지도 아래로 옮긴 TMAP 안내 줄과 겹치므로. 사라진 뒤에는 원래 자리(공통)로 되돌린다 */
+    var mapToastT = null;
+    function mapToast(msg) {
+      var r = document.getElementById('fxMap').getBoundingClientRect();
+      var $el = $('#app-toast');
+      if (!$el.length) $el = $('<div id="app-toast" class="toast" role="status"></div>').appendTo('body');
+      $el.addClass('on-map').css({ top: r.top + 10, left: r.left + r.width / 2 });
+      Common.toast(msg);
+      clearTimeout(mapToastT);
+      mapToastT = setTimeout(function () { $el.removeClass('on-map').css({ top: '', left: '' }); }, 3000);
+    }
 
     /* 카드 머리를 누르면 펼침 (하나만). 펼친 리스트가 지도에 나온다. 링크 · 버튼은 제외, ⌄ 는 포함 */
     $('.fx-row').on('click', function (e) {

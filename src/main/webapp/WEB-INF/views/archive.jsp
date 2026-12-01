@@ -144,11 +144,14 @@
   </div>
 
   <%-- 목록 --%>
+  <%-- 2026-12-01 : 표를 그리기 전에 숨김 표시 → archive.js fitRows 가 줄 수가 맞으면 보이고, 다시 받아야 하면 숨긴 채 넘어간다 (잘못된 줄 수 화면이 비치지 않게). pages.css .arc-fitting --%>
+  <script>document.documentElement.classList.add('arc-fitting');</script>
   <table class="tbl" id="archiveTbl" data-size="${page.size}" data-page="${page.page}" data-rows="${fn:length(page.list)}" data-total="${page.total}">
     <thead><tr>
       <th class="chk-cell"><label title="전체 선택"><input type="checkbox" id="chkAll"></label></th>
-      <th>건물명 / 주소</th><th style="width:96px">구분</th><th>취약 요인</th><th style="width:130px">취약도</th><th style="width:110px">우선순위(추정)</th>
-      <th style="width:105px">상태</th><th style="width:90px">저장일</th><th style="width:140px"></th>
+      <%-- 2026-12-01 : 칸 너비 고정 (pages.css #archiveTbl table-layout:fixed). 너비 없는 두 칸(건물명 / 주소 · 취약 요인)은 남는 폭을 나눠 갖고, 넘치는 글은 한 줄 "…" + 마우스 올리면 전체 --%>
+      <th>건물명 / 주소</th><th style="width:96px">구분</th><th>취약 요인</th><th style="width:160px">취약도</th><th style="width:110px">우선순위(추정)</th>
+      <th style="width:125px">상태</th><th style="width:90px">저장일</th><th style="width:150px"></th>
     </tr></thead>
     <tbody>
     <%-- 행 클릭 → archivedetail.do?bldId= (05 건물 확인 이력) --%>
@@ -156,9 +159,11 @@
       <c:set var="shortAddr" value="${fn:replace(fn:replace(r.addr, '서울특별시 ', ''), ' ', ' ')}"/>
       <tr data-id="${r.bldId}" data-factor="${r.factorId}" title="클릭하면 건물 확인 이력으로">
         <td class="chk-cell"><label><input type="checkbox" class="rowChk" value="${r.factorId}"></label></td>
-        <td><div class="name"><c:out value="${fn:substringAfter(shortAddr, '구 ')}"/> <c:out value="${empty r.bldNm ? r.useNm : r.bldNm}"/></div><div class="addr"><c:out value="${r.addr}"/></div></td>
+        <c:set var="nameTxt" value="${fn:substringAfter(shortAddr, '구 ')} ${empty r.bldNm ? r.useNm : r.bldNm}"/>
+        <c:set var="factorTxt" value="${empty r.factorText ? '-' : r.factorText}${r.vulnHhCnt > 0 ? ' · 취약 가구 ' += r.vulnHhCnt : ''}"/>
+        <td><div class="name ell" title="<c:out value='${nameTxt}'/>"><c:out value="${nameTxt}"/></div><div class="addr ell" title="<c:out value='${r.addr}'/>"><c:out value="${r.addr}"/></div></td>
         <td><span class="badge scen scen-${r.scenKey}" title="<c:out value='${r.scenTitle}'/>"><c:out value="${r.scenLabel}"/></span></td>
-        <td><c:out value="${empty r.factorText ? '-' : r.factorText}"/><c:if test="${r.vulnHhCnt > 0}"> <small class="muted">· 취약 가구 ${r.vulnHhCnt}</small></c:if></td>
+        <td><div class="ell" title="<c:out value='${factorTxt}'/>"><c:out value="${empty r.factorText ? '-' : r.factorText}"/><c:if test="${r.vulnHhCnt > 0}"> <small class="muted">· 취약 가구 ${r.vulnHhCnt}</small></c:if></div></td>
         <%-- 점수 색 = 지도 핀 구간 색 (map-config.js LEVELS : 80 / 60 / 40) --%>
         <td><span class="score-bar ${r.score >= 80 ? 'lv-red' : r.score >= 60 ? 'lv-orange' : r.score >= 40 ? 'lv-yellow' : 'lv-green'}"><i><b style="width:${r.score}%"></b></i><span>${r.score}</span></span><%-- 2026-11-30 다예 : 점수 옆 "원점수" · "B 환산" · "기존" · "B 폭우" 표시 뺌. 폭우 · 한파는 왼쪽 구분 칸 배지로 보인다 --%></td>
         <td>${r.priorityRank}위</td>

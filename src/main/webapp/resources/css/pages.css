@@ -124,6 +124,11 @@ body:has(> .page-scroll) { overflow: hidden; }
 .arc-page > .pager { margin-top: auto; padding-top: 16px; }
 /* 한 줄 높이 고정 (2026-12-01) : 상태 칸 글자에 따라 59 · 60px 로 달라져 페이지마다 줄 수 계산이 바뀌던 문제. archive.js fitRows 의 ROW_H 와 같은 값 */
 #archiveTbl tbody tr[data-id] { height: 60px; }
+/* 칸 너비 고정 (2026-12-01) : 페이지마다 글 길이에 따라 건물명 · 취약 요인 칸이 커졌다 작아지던 문제. 넘치는 글은 한 줄 "…" (title 로 전체) */
+#archiveTbl { table-layout: fixed; }
+/* 줄 수가 정해질 때까지 표 내용 · 페이지 번호 숨김 (archive.jsp 가 붙이고 archive.js fitRows 가 뗀다). 자리는 그대로라 줄 수 계산에 영향 없음 */
+.arc-fitting #archiveTbl tbody, .arc-fitting #archivePager { visibility: hidden; }
+#archiveTbl .ell { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pager .gap { min-width: 20px; display: inline-flex; align-items: flex-end; justify-content: center; color: var(--text-3); font-size: 13px; }   /* ‹ 1 … 4 5 6 … 20 › (보관함, 2026-11-29) */
 
 /* 카드 */
