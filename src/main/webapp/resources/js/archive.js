@@ -95,15 +95,19 @@ $(function () {
     if (!$rows.length) return;
     var MIN = 5, MAX = 30, PAGER = 32 + 16;                              // 페이지 번호 줄(높이 + 위 여백)
     var BOTTOM = (parseFloat($('.arc-page').css('padding-bottom')) || 20) + 4;   // 페이지 아래 여백 (+ 테두리 여유)
-    var rowH = $rows.first().outerHeight() || 56;
+    /* 2026-12-01 : 첫 줄 높이를 재지 않고 고정값(pages.css #archiveTbl tr height 와 같은 값)으로 계산.
+       줄마다 59 · 60px 로 달라 페이지마다 줄 수가 바뀌고 → 1페이지로 다시 받아 페이지 번호가 안 넘어가던 문제 */
+    var ROW_H = 60;
     var top = $t.find('tbody')[0].getBoundingClientRect().top + window.scrollY;
-    var n = Math.max(MIN, Math.min(MAX, Math.floor((window.innerHeight - top - PAGER - BOTTOM) / rowH)));
+    var n = Math.max(MIN, Math.min(MAX, Math.floor((window.innerHeight - top - PAGER - BOTTOM) / ROW_H)));
     $('<input type="hidden" name="size">').val(n).appendTo('#filterForm');   // 필터 · 정렬로 다시 조회해도 같은 줄 수
-    var cur = Number($t.data('size')) || 0, total = Number($t.data('total')) || 0;
+    var cur = Number($t.data('size')) || 0, total = Number($t.data('total')) || 0, page = Number($t.data('page')) || 1;
     if (n === cur || (total <= cur && total <= n)) return;               // 이미 맞음 · 한 페이지에 다 들어감
     var u = new URL(location.href);
     u.searchParams.set('size', n);
-    u.searchParams.delete('page');
+    /* 창 높이가 바뀌어 줄 수만 달라졌으면 보던 첫 줄이 들어 있는 페이지로 (1페이지로 돌아가지 않게) */
+    var keep = Math.floor((page - 1) * cur / n) + 1;
+    if (keep > 1) u.searchParams.set('page', keep); else u.searchParams.delete('page');
     location.replace(u.toString());
   })();
 });

@@ -152,6 +152,10 @@
 		 <!-- 모델 B : 분석 대상(units > 0)만 지도 · 후보 목록 · 집계에. 아래는 대상이 아니어도 보여 준다 (점수 NULL → 화면 "분석 대상 아님")
 		      건물 하나 상세(bldId), 일반 주소 검색(q), 보관함 목록(archiveScope : 이미 저장한 건물은 그대로 보여야 함) -->
 		 <if test="scoreTargetOnly">AND b.units > 0</if>
+		 <!-- 보관함 목록 (2026-12-01) : 7만 동 전부가 아니라 내 보관함 건물만 점수 계산 (바깥 archiveRows 가 어차피 이 건물들만 고른다) -->
+		 <if test="archiveScope">AND b.bld_id IN (SELECT af.bld_id FROM vulnerability_factor af
+		                                          JOIN vulnerability_list al ON al.vulnerability_id = af.vulnerability_id
+		                                         WHERE al.user_id = #{userId} AND al.is_active = 1)</if>
 		 <if test="filterOn"><include refid="mapper-building.filterWhereB"/></if>
 		 <include refid="mapper-building.areaWhere"/>
 	</sql>
