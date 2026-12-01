@@ -49,8 +49,10 @@
 	<select id="getGuFieldList" resultType="itgeo.to.FieldListTO">
 		SELECT * FROM (<include refid="listSelect"/>
 		  JOIN users ou ON ou.user_id = s.user_id
-		 WHERE ou.login_id IN <foreach collection="srcLogins" item="lg" open="(" separator="," close=")">#{lg}</foreach>
-		  <if test="gu != null and gu != ''">AND ou.sgg_cd = #{gu}</if>) x
+		 WHERE (ou.login_id IN <foreach collection="srcLogins" item="lg" open="(" separator="," close=")">#{lg}</foreach>
+		        <if test="gu != null and gu != ''">AND ou.sgg_cd = #{gu}</if>)
+		    <!-- 2026-12-02 : 보는 계정(시청 demo)이 직접 만든 리스트도 같이 (ownUserId). 구를 고르면 그 구 리스트만 -->
+		    <if test="ownUserId != null">OR (s.user_id = #{ownUserId} <if test="gu != null and gu != ''">AND s.sgg_cd = #{gu}</if>)</if>) x
 		ORDER BY (x.item_cnt > 0 AND x.done_cnt >= x.item_cnt), x.updated_at DESC, x.survey_id DESC
 	</select>
 

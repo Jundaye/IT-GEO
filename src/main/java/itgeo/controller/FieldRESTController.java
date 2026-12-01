@@ -56,7 +56,7 @@ public class FieldRESTController {
 	public List<ScheduleEventTO> schedule(@RequestParam("start") String start, @RequestParam("end") String end,
 			@RequestParam(value = "gu", required = false) String gu, HttpSession session) {
 		MemberTO m = (MemberTO) session.getAttribute("loginMember");
-		if (m.isOverviewUser()) return scheduleService.guEvents(itgeo.service.DashboardService.scopeGu(m, gu), start, end);
+		if (m.isOverviewUser()) return scheduleService.guEvents(itgeo.service.DashboardService.scopeGu(m, gu), m.getUserId(), start, end);
 		return scheduleService.myEvents(m.getUserId(), start, end);
 	}
 

@@ -64,7 +64,7 @@ public class FieldController {
 		List<Object> lists = new ArrayList<>();
 		if (m.isOverviewUser()) {
 			String picked = itgeo.service.DashboardService.scopeGu(m, pickGu);
-			lists.addAll(fieldService.getGuFieldList(picked));
+			lists.addAll(fieldService.getGuFieldList(picked, userId));      // 구청 demo 리스트 + 시청 demo 가 직접 만든 리스트 (2026-12-02)
 			model.addAttribute("readOnly", true);
 			model.addAttribute("pickedGu", picked == null ? "" : picked);
 			model.addAttribute("guCodes", itgeo.service.DashboardService.GU_CODES);

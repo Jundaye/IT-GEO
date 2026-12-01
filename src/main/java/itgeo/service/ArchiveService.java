@@ -106,7 +106,6 @@ public class ArchiveService {
 	 */
 	@Transactional   // 분석 리스트 + 건물 저장을 한 번에 (2026-11-27)
 	public Map<String, Object> addArchive(MemberTO member, String bldId, Integer score, String criteriaJson) {
-		if (member.isOverviewUser()) throw new ForbiddenException("현황관리 계정은 보기만 할 수 있습니다. 보관함 저장은 구청 계정에서 합니다.");   // 시청 demo = 현황관리 (2026-12-01)
 		long userId = member.getUserId();
 		AnalysisCriteriaTO c = parseCriteria(criteriaJson);
 		MapService.assertWeights(c);

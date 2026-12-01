@@ -15,11 +15,10 @@
   </a>
   <nav class="gnb">
     <a href="${ctx}/map.do"       class="${activeMenu == 'map' ? 'active' : ''}">취약시설 분석</a>
-    <%-- 구청 = 현장조사, 서울시청 = 현황관리 (2026-12-01) : 방문 리스트 · 보관함은 구청 계정 탭 --%>
-    <c:set var="fieldUser" value="${empty sessionScope.loginMember or not sessionScope.loginMember.overviewUser}"/>
-    <c:if test="${fieldUser}"><a href="${ctx}/fieldlist.do" class="${activeMenu == 'field' ? 'active' : ''}">방문 리스트</a></c:if>
+    <%-- 2026-12-02 다예 : 방문 리스트 · 보관함 탭은 시청 demo 를 포함해 모든 계정에 보인다 (12-01 에 시청 demo 에서 뺐던 것을 되돌림) --%>
+    <a href="${ctx}/fieldlist.do" class="${activeMenu == 'field' ? 'active' : ''}">방문 리스트</a>
     <a href="${ctx}/calendar.do"  class="${activeMenu == 'calendar' ? 'active' : ''}">업무 캘린더</a>
-    <c:if test="${fieldUser}"><a href="${ctx}/archive.do"   class="${activeMenu == 'archive' ? 'active' : ''}">보관함</a></c:if>
+    <a href="${ctx}/archive.do"   class="${activeMenu == 'archive' ? 'active' : ''}">보관함</a>
     <a href="${ctx}/dashboard.do" class="${activeMenu == 'dashboard' ? 'active' : ''}">대시보드</a>
   </nav>
   <div class="header-right">

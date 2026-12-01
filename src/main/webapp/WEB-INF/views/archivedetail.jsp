@@ -25,6 +25,7 @@
 <%@ include file="/WEB-INF/views/include/head.jspf" %>
 <body>
 <%@ include file="/WEB-INF/views/include/header.jspf" %>
+<%-- 2026-12-02 다예 : 시청 demo 에서 숨겼던 버튼(재확인 요청 · 결과 입력 · 부서로 넘기기 · 메모 · 담당자 변경)을 되살림. 모든 계정에 같은 버튼 --%>
 
 <%-- AI 보고서 스크립트가 읽는 값 (ai-report.js). data-from · data-to = 현장조사이력 중 가장 오래된 날 ~ 가장 최근 날 --%>
 <c:set var="recCnt" value="${fn:length(d.records)}"/>
@@ -34,7 +35,7 @@
   <%-- ===== 건물 정보 ===== --%>
   <header class="ah-band ah-head">
     <div class="ah-wrap">
-      <div class="ah-crumb"><c:choose><c:when test="${not sessionScope.loginMember.overviewUser}"><a href="${ctx}/archive.do">보관함</a></c:when><c:otherwise>건물 확인 이력</c:otherwise></c:choose><span>›</span><c:out value="${name}"/></div>
+      <div class="ah-crumb"><a href="${ctx}/archive.do">보관함</a><span>›</span><c:out value="${name}"/></div>
       <div class="ah-info">
         <div class="ah-bld">
           <h1><c:out value="${name}"/></h1>
@@ -60,7 +61,6 @@
       </div>
       <div class="ah-btns">
         <a class="ah-btn" href="${ctx}/map.do?bldId=${b.bldId}"><i class="ah-i ah-i-map" aria-hidden="true"></i>지도에서 보기</a>
-        <c:if test="${not sessionScope.loginMember.overviewUser}">
         <div class="dd" id="recheckDd">
           <button type="button" class="ah-btn dd-toggle" ${empty d.factor ? 'disabled title="보관함에 없는 건물입니다"' : ''}>재확인 요청<i class="ah-i ah-i-down" aria-hidden="true"></i></button>
           <div class="dd-menu">
@@ -72,7 +72,6 @@
           </div>
         </div>
         <button type="button" class="ah-btn" id="btnTransfer">부서로 넘기기</button>
-        </c:if>
         <span class="gap"></span>
         <%-- AI 현장 확인보고서 (대시보드 보고서와 같은 흐름) : 형식 고르기 → 작성 중 알림 → 미리보기 창 → 다운로드 아이콘 = 서버 저장 (ai-report.js) --%>
         <div class="ai-report-wrap">
@@ -133,7 +132,7 @@
             <button type="button" data-f="fail">부재 · 거부</button>
             <button type="button" data-f="photo" ${photoCnt == 0 ? 'disabled title="사진이 있는 기록이 없습니다"' : ''}>사진 있는 기록</button>
           </div>
-          <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="ah-add" id="btnCheckForm">＋ 현장 확인 결과 입력</button></c:if>
+          <button type="button" class="ah-add" id="btnCheckForm">＋ 현장 확인 결과 입력</button>
         </div>
 
         <%-- 현장 체크 입력 폼 → POST archivecheck.do (visit_history + survey_record) --%>
@@ -221,7 +220,7 @@
                           <button type="button" class="dd-toggle tl-more-btn" aria-label="이 기록 메뉴" title="확인서 PDF · 부서로 넘기기">⋯</button>
                           <div class="dd-menu">
                             <button type="button" class="pdf-btn">확인서 PDF</button>
-                            <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="to-transfer" data-record="${r.recordId}">부서로 넘기기</button></c:if>
+                            <button type="button" class="to-transfer" data-record="${r.recordId}">부서로 넘기기</button>
                           </div>
                         </div>
                       </div>
@@ -286,7 +285,7 @@
             </c:choose>
           </c:forEach>
         </ol>
-        <c:if test="${empty d.records}"><div class="card empty ah-empty">아직 현장 확인 기록이 없습니다.<c:if test="${not sessionScope.loginMember.overviewUser}"> 위 [현장 확인 결과 입력]으로 첫 기록을 남기세요.</c:if></div></c:if>
+        <c:if test="${empty d.records}"><div class="card empty ah-empty">아직 현장 확인 기록이 없습니다. 위 [현장 확인 결과 입력]으로 첫 기록을 남기세요.</div></c:if>
         <p class="tl-none muted" id="tlNone" style="display:none">조건에 맞는 기록이 없습니다.</p>
       </section>
 
@@ -338,7 +337,7 @@
         </div>
 
         <div class="ah-card">
-          <div class="c-head"><h3>인수인계 메모</h3><c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="c-link muted-link" id="btnMemo">+ 추가</button></c:if></div>
+          <div class="c-head"><h3>인수인계 메모</h3><button type="button" class="c-link muted-link" id="btnMemo">+ 추가</button></div>
           <c:forEach var="m" items="${d.memos}">
             <div class="ah-memo"><b><c:out value="${m.fromNm}"/><c:if test="${not empty m.toNm}"> → <c:out value="${m.toNm}"/> <c:out value="${m.toRank}"/></c:if> · <c:out value="${m.createdAt}"/></b><p><c:out value="${m.memo}"/></p></div>
           </c:forEach>
@@ -352,7 +351,7 @@
             <textarea class="field" name="memo" id="memoText" rows="3" maxlength="500" placeholder="예) 배수구 막힘은 주택과에 사진과 함께 전달했습니다. (500자까지)" style="height:auto;padding:8px 12px"></textarea>
             <div class="f-foot" style="margin-top:8px"><button type="button" class="btn btn-line btn-sm" data-close="#memoForm">취소</button><button type="submit" class="btn btn-primary btn-sm">저장</button></div>
           </form>
-          <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="ah-btn block" id="btnHandover">담당자 변경</button></c:if>
+          <button type="button" class="ah-btn block" id="btnHandover">담당자 변경</button>
         </div>
       </aside>
     </div>

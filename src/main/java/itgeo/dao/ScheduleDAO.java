@@ -28,10 +28,11 @@ public class ScheduleDAO {
 	}
 
 	// 현황관리 계정(demo) 달력 (보기 전용) : 구청 계정들의 일정. gu = null 이면 3개 구 전부
-	public List<ScheduleEventTO> selectGuEvents(String gu, String start, String end) {
+	public List<ScheduleEventTO> selectGuEvents(String gu, Long ownUserId, String start, String end) {
 		Map<String, Object> p = new HashMap<>();
 		p.put("gu", gu);
 		p.put("srcLogins", itgeo.common.DemoRole.SOURCE_LOGINS);
+		p.put("ownUserId", ownUserId);       // 보는 계정이 직접 넣은 일정도 같이 (2026-12-02)
 		p.put("start", start);
 		p.put("end", end);
 		return sqlSession.selectList("mapper-schedule.selectGuEvents", p);

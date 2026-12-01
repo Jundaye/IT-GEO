@@ -373,4 +373,20 @@
 		SELECT b.sgg_cd FROM building b WHERE b.bld_id = #{bldId}
 	</select>
 
+	<!-- AI 현장 확인보고서 "주변 건물" (2026-12-02) : 대상 건물에서 반경 #{radius}m 안 건물, 가까운 순 (대상 건물 제외).
+	     좌표 범위로 먼저 거르고(idx_building_coords) 실제 거리로 다시 거른다. 1° 위도 ≈ 111km, 경도는 cos(37.5°) 를 곱한 값 -->
+	<select id="getNearbyList" parameterType="map" resultType="itgeo.to.NearbyTO">
+		SELECT x.* FROM (
+		SELECT b.bld_id, b.bld_nm, b.use_nm, b.addr
+		     , ROUND(ST_Distance_Sphere(POINT(b.lng, b.lat), POINT(#{lng}, #{lat}))) dist
+		  FROM building b
+		 WHERE b.lat BETWEEN #{lat} - #{dLat} AND #{lat} + #{dLat}
+		   AND b.lng BETWEEN #{lng} - #{dLng} AND #{lng} + #{dLng}
+		   AND b.bld_id &lt;&gt; #{bldId}
+		) x
+		 WHERE x.dist &lt;= #{radius}
+		 ORDER BY x.dist, x.bld_id
+		 LIMIT 300
+	</select>
+
 </mapper>

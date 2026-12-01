@@ -37,8 +37,10 @@
 		  FROM survey_schedule s
 		  JOIN survey_list l ON l.survey_id = s.survey_id
 		  JOIN users ou      ON ou.user_id = s.user_id
-		 WHERE ou.login_id IN <foreach collection="srcLogins" item="lg" open="(" separator="," close=")">#{lg}</foreach>
-		   <if test="gu != null and gu != ''">AND ou.sgg_cd = #{gu}</if>
+		 WHERE ((ou.login_id IN <foreach collection="srcLogins" item="lg" open="(" separator="," close=")">#{lg}</foreach>
+		         <if test="gu != null and gu != ''">AND ou.sgg_cd = #{gu}</if>)
+		     <!-- 2026-12-02 : 보는 계정(시청 demo)이 직접 넣은 일정도 같이 (ownUserId). 구를 고르면 그 구 리스트의 일정만 -->
+		     <if test="ownUserId != null">OR (s.user_id = #{ownUserId} <if test="gu != null and gu != ''">AND l.sgg_cd = #{gu}</if>)</if>)
 		   AND s.sched_date &gt;= #{start}
 		   AND s.sched_date &lt;  #{end}
 		       ) x
