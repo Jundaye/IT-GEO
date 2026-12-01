@@ -1,12 +1,17 @@
 /* 로그인 (2026-11-27) : 시안(reference/design_ITGEO/IT-GEO_인트로_로그인_시안 (1).html)의 스크립트 그대로.
-   바꾼 것 : DEMO=false(실제 login.do 전송), 사원번호 저장 키 = 예전과 같은 itgeo.loginId */
+   바꾼 것 : 실제 login.do 전송, 사원번호 저장 키 = 예전과 같은 itgeo.loginId
+   전체화면 개편 (2026-12-01, 피그마 "로그인 개편 · 전체화면") :
+    - 장면이 화면 전체, 가운데 유리 창(#dlg). 창 색은 하늘 어둠을 따라감 → body[data-tone] = light | dark
+    - 배경을 누르면 창이 거의 투명(.is-faint), 창 위에 0.65초 머물거나 창을 누르면 불투명(.is-solid). 입력 중은 CSS :focus-within
+    - 로그인 후(body.is-menu) : 바로 가기 메뉴. [취약시설 찾기] 를 누르면 돋보기가 화면 전체로 커진 뒤 map.do 로 */
 (()=>{
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),scene=document.getElementById('scene');
 const timeEl=document.getElementById('time'),clock=document.getElementById('clock'),headline=document.getElementById('headline');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W=0,H=0,DPR=1,ground=0,bld=[],far=[],targets=[],clouds=[],drops=[];
 let hour=(()=>{const d=new Date();return d.getHours()+d.getMinutes()/60})();
-let weather='clear',playing=false,introT=reduce?99:0,lens={x:0,y:0,r:84,tx:0,ty:0},lastMove=-9,wanderI=0,wanderT=0,finish=null;
+const isMenu=document.body.classList.contains('is-menu');
+let weather='clear',playing=false,introT=(reduce||isMenu)?99:0,lens={x:0,y:0,r:84,tx:0,ty:0},lastMove=-9,wanderI=0,wanderT=0,finish=null;
 
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const TAGS=[['반지하 · 침수 이력',91],['옥탑 · 사용승인 1987',88],['고시원 · 1인 가구',86],['반지하 · 노후 36년',84],['지하 1층 · 저지대',82],['옥탑 · 위반건축물',81],['다가구 · 임대료 체납',80]];
@@ -147,6 +152,7 @@ function frame(now){
     headline.parentNode.style.opacity=introT<4.2?0:1;
     if(introT>5.6)introT=99}
   const s=sky(hour);
+  const tone=s.dark>.5?'dark':'light';if(document.body.dataset.tone!==tone)document.body.dataset.tone=tone;
   const g=ctx.createLinearGradient(0,0,0,ground);g.addColorStop(0,rgb(s.top));g.addColorStop(1,rgb(s.bot));
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   if(weather!=='clear'){ctx.fillStyle=`rgba(110,118,132,${weather==='cloud'?.35:.45})`;ctx.fillRect(0,0,W,ground)}
@@ -169,10 +175,11 @@ function frame(now){
   if(introT>=4.6||finish)drawLens(now);
   drawIntro(introT);
   const f=fmt(hour);clock.innerHTML=`${f.t}<small>${f.ap}</small>`;
-  if(finish&&finish.t>1.2&&document.getElementById('done').hidden){document.getElementById('done').hidden=false;document.getElementById('hud').hidden=true}
+  if(finish&&finish.t>1.1&&!finish.gone){finish.gone=true;location.href=finish.href}
   requestAnimationFrame(frame);
 }
 timeEl.value=hour;
+document.body.dataset.tone=sky(hour).dark>.5?'dark':'light'; // 첫 화면부터 하늘에 맞는 창 색 (밝은 창이 잠깐 비치지 않게)
 timeEl.addEventListener('input',()=>{hour=+timeEl.value;playing=false;setPlay()});
 const playBtn=document.getElementById('play');
 function setPlay(){playBtn.setAttribute('aria-pressed',playing);playBtn.textContent=playing?'❚❚ 멈춤':'▶ 하루 흐름'}
@@ -182,23 +189,42 @@ document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{weather=b.datase
 let drag=null;
 cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;lens.tx=x;lens.ty=y;lastMove=performance.now()/1000;
   if(drag){hour=(drag.h+(x-drag.x)/W*14+24)%24;timeEl.value=hour}});
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX-cv.getBoundingClientRect().left,h:hour};playing=false;setPlay();cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{faint();drag={x:e.clientX-cv.getBoundingClientRect().left,h:hour};playing=false;setPlay();cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
 document.getElementById('replay').onclick=()=>{introT=0;lens.r=84};
-// 로그인 → 입력 확인 후 돋보기가 화면 전체로 커지며 지도 화면으로 전환
-const DEMO=false; // 전환 연출(약 1.3초) 뒤 login.do 로 실제 전송 (2026-11-27)
-const form=document.getElementById('login'),idI=document.getElementById('loginId'),pwI=document.getElementById('pw'),go=document.getElementById('go'),save=document.getElementById('saveId');
-try{const v=localStorage.getItem('itgeo.loginId');if(v){idI.value=v;save.checked=true}}catch(e){}
-function err(input,box,text){input.classList.toggle('err',!!text);document.getElementById(box).textContent=text||'';return !text}
-idI.addEventListener('input',()=>err(idI,'idMsg',''));pwI.addEventListener('input',()=>err(pwI,'pwMsg',''));
-pwI.addEventListener('keyup',e=>{if(e.getModifierState&&e.getModifierState('CapsLock'))err(pwI,'pwMsg','Caps Lock이 켜져 있습니다.')});
-form.addEventListener('submit',e=>{e.preventDefault();
-  const ok1=err(idI,'idMsg',idI.value.trim()?'':'사원번호를 입력해 주세요.'),ok2=err(pwI,'pwMsg',pwI.value?'':'비밀번호를 입력해 주세요.');
-  if(!ok1){idI.focus();return} if(!ok2){pwI.focus();return}
-  try{save.checked?localStorage.setItem('itgeo.loginId',idI.value.trim()):localStorage.removeItem('itgeo.loginId')}catch(e){}
-  go.disabled=true;go.textContent='확인 중…';introT=99;headline.parentNode.style.opacity=1;finish={t:0};
-  if(!DEMO)setTimeout(()=>form.submit(),1300);
-  if(innerWidth<=860)scene.scrollIntoView({behavior:'smooth'})});
-document.getElementById('back').onclick=()=>{finish=null;lens.r=84;go.disabled=false;go.textContent='로그인';pwI.value='';document.getElementById('done').hidden=true;document.getElementById('hud').hidden=false;introT=reduce?99:0};
+// 유리 창 : 배경을 누름 → 거의 투명, 창 위에 0.65초 머묾 · 창을 누름 → 불투명, 창을 떠나면 다시 반투명 (입력 중이면 CSS 가 불투명 유지)
+const dlg=document.getElementById('dlg');let solidT=0;
+function faint(){if(!dlg||finish)return;clearTimeout(solidT);dlg.classList.remove('is-solid');dlg.classList.add('is-faint');
+  if(dlg.contains(document.activeElement))document.activeElement.blur()}
+function solid(){dlg.classList.remove('is-faint');dlg.classList.add('is-solid')}
+if(dlg){
+  dlg.addEventListener('pointerenter',()=>{clearTimeout(solidT);solidT=setTimeout(solid,650)});
+  dlg.addEventListener('pointerleave',()=>{clearTimeout(solidT);dlg.classList.remove('is-solid')});
+  dlg.addEventListener('pointerdown',solid);
+  dlg.addEventListener('focusin',()=>dlg.classList.remove('is-faint'));
+}
+// 로그인 전 : 입력 확인 후 login.do 전송 (실패하면 서버가 msg 와 함께 이 화면을 다시 준다)
+const form=document.getElementById('login');
+if(form){
+  const idI=document.getElementById('loginId'),pwI=document.getElementById('pw'),go=document.getElementById('go'),save=document.getElementById('saveId');
+  try{const v=localStorage.getItem('itgeo.loginId');if(v&&!idI.value){idI.value=v}if(v)save.checked=true}catch(e){}
+  const err=(input,box,text)=>{input.classList.toggle('err',!!text);document.getElementById(box).textContent=text||'';return !text};
+  idI.addEventListener('input',()=>err(idI,'idMsg',''));pwI.addEventListener('input',()=>err(pwI,'pwMsg',''));
+  pwI.addEventListener('keyup',e=>{if(e.getModifierState&&e.getModifierState('CapsLock'))err(pwI,'pwMsg','Caps Lock이 켜져 있습니다.')});
+  form.addEventListener('submit',e=>{e.preventDefault();
+    const ok1=err(idI,'idMsg',idI.value.trim()?'':'사원번호를 입력해 주세요.'),ok2=err(pwI,'pwMsg',pwI.value?'':'비밀번호를 입력해 주세요.');
+    if(!ok1){idI.focus();return} if(!ok2){pwI.focus();return}
+    try{save.checked?localStorage.setItem('itgeo.loginId',idI.value.trim()):localStorage.removeItem('itgeo.loginId')}catch(e){}
+    go.disabled=true;go.textContent='확인 중…';form.submit()});
+}
+// 로그인 후 : [취약시설 찾기] → 창이 사라지고 돋보기가 화면 전체로 커진 뒤 지도로
+const goMap=document.getElementById('goMap');
+if(goMap)goMap.addEventListener('click',e=>{
+  if(reduce||e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return;
+  e.preventDefault();clearTimeout(solidT);document.body.classList.add('leaving');
+  introT=99;headline.parentNode.style.opacity=1;finish={t:0,href:goMap.href}});
+// 뒤로 가기로 돌아왔을 때(bfcache) 연출 상태를 되돌린다
+addEventListener('pageshow',e=>{if(e.persisted){finish=null;lens.r=84;document.body.classList.remove('leaving');
+  const go=document.getElementById('go');if(go){go.disabled=false;go.textContent='로그인'}}});
 requestAnimationFrame(frame);
 })();
