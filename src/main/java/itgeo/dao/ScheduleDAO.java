@@ -27,6 +27,16 @@ public class ScheduleDAO {
 		return sqlSession.selectList("mapper-schedule.selectMyEvents", p);
 	}
 
+	// 현황관리 계정(demo) 달력 (보기 전용) : 구청 계정들의 일정. gu = null 이면 3개 구 전부
+	public List<ScheduleEventTO> selectGuEvents(String gu, String start, String end) {
+		Map<String, Object> p = new HashMap<>();
+		p.put("gu", gu);
+		p.put("srcLogins", itgeo.common.DemoRole.SOURCE_LOGINS);
+		p.put("start", start);
+		p.put("end", end);
+		return sqlSession.selectList("mapper-schedule.selectGuEvents", p);
+	}
+
 	// 모바일 달력 : 내 일정(start <= sched_date < end)을 리스트 안 건물까지 펼친 줄들
 	public List<ScheduleItemTO> selectMyItems(long userId, String start, String end) {
 		Map<String, Object> p = new HashMap<>();

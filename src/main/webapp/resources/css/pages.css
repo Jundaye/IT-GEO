@@ -803,3 +803,22 @@ body.ml-lock, body.ml-lock .page-scroll { overflow: hidden; }   /* 모달이 떠
 .tag-model { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; font-size: 10.5px; font-weight: 400; color: var(--text-2); vertical-align: middle; white-space: nowrap; }
 .tag-model.b { border-color: var(--primary); color: var(--primary); }
 .tag-model.b.rain { border-color: #4a8fe0; color: #4a8fe0; }   /* 폭우 시나리오 기준 저장 점수 (2026-11-24) */
+
+/* ===== 현황관리 계정(demo) 대시보드 = 현황관리 (2026-12-01) : 구 고르기 줄 · 구별 현장조사 현황 ===== */
+.gu-scope { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; color: var(--text-2); flex: none; }
+.gu-scope .gs-title { font-size: 15px; color: var(--text); margin-right: 6px; }
+.gu-scope .gs-chip { border: 1px solid var(--line); background: var(--bg-panel); border-radius: 3px; padding: 6px 12px; color: var(--text); }
+.gu-scope .gs-chip:hover { border-color: var(--dash-check); }
+.gu-scope .gs-chip.on { background: var(--dash-check); border-color: var(--dash-check); color: #fff; font-weight: 700; }
+.gu-scope .gs-note { margin-left: auto; }
+.dash2.city .dong2-row { grid-template-columns: 140px 1fr 96px; }
+.gu-stat { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; display: grid; align-content: start; gap: 8px; }
+.gu-row { display: block; color: inherit; padding: 2px 0; }
+.gu-row .gu-top { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.gu-row .gu-top b { width: 62px; }
+.gu-row.on .gu-top b { color: var(--dash-check); }
+.gu-row .gu-bar { flex: 1; height: 10px; border-radius: 3px; background: var(--dash-remain); border: 1px solid var(--line); overflow: hidden; }
+.gu-row .gu-bar i { display: block; height: 100%; background: var(--dash-check); }
+.gu-row .gu-top em { font-style: normal; font-weight: 700; width: 38px; text-align: right; }
+.gu-row .gu-nums { display: block; margin-top: 3px; font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) { .gu-scope { flex-wrap: wrap; } .gu-scope .gs-note { margin-left: 0; width: 100%; } }

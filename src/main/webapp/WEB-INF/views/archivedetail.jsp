@@ -27,7 +27,7 @@
 <%-- data-from · data-to = AI 보고서 기간 (현장조사이력 중 가장 오래된 날 ~ 가장 최근 날) --%>
 <div class="page page-scroll ad-page" id="adPage" data-bld="${b.bldId}" data-place="<c:out value='${title}'/>" data-rec-cnt="${recCnt}"
      data-from="${d.reportFrom}" data-to="${d.reportTo}">
-  <div class="crumb"><a href="${ctx}/archive.do">보관함</a> › <c:out value="${title}"/></div>
+  <div class="crumb"><c:choose><c:when test="${not sessionScope.loginMember.overviewUser}"><a href="${ctx}/archive.do">보관함</a></c:when><c:otherwise>건물 확인 이력</c:otherwise></c:choose> › <c:out value="${title}"/></div>
   <c:if test="${not empty msg}"><div class="flash"><c:out value="${msg}"/></div></c:if>
 
   <%-- ===== 상단 ===== --%>
@@ -55,6 +55,8 @@
       </div>
       <div class="right">
         <a class="btn btn-line" href="${ctx}/map.do?bldId=${b.bldId}">지도에서 보기</a>
+        <%-- 재확인 요청 · 현장 확인 결과 입력 · 부서로 넘기기 · 메모 · 담당자 변경은 현황관리 전용 계정(시청 demo)에 안 보인다 (2026-12-01, 보기만) --%>
+        <c:if test="${not sessionScope.loginMember.overviewUser}">
         <div class="dd" id="recheckDd">
           <button type="button" class="btn btn-line dd-toggle" ${empty d.factor ? 'disabled title="보관함에 없는 건물입니다"' : ''}>재확인 요청 ▾</button>
           <div class="dd-menu">
@@ -65,7 +67,8 @@
             <button type="button" class="to-survey new" data-id="0">+ 새 방문 리스트 만들어 담기</button>
           </div>
         </div>
-        <button type="button" class="btn btn-primary" id="btnTransfer">부서로 넘기기</button>
+        </c:if>
+        <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="btn btn-primary" id="btnTransfer">부서로 넘기기</button></c:if>
       </div>
     </div>
   </div>
@@ -92,7 +95,7 @@
     <section>
       <div class="ad-sec-head">
         <h2>확인 이력 타임라인</h2>
-        <button type="button" class="btn btn-primary btn-sm ad-add" id="btnCheckForm">＋ 현장 확인 결과 입력</button>
+        <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="btn btn-primary btn-sm ad-add" id="btnCheckForm">＋ 현장 확인 결과 입력</button></c:if>
         <div class="seg" id="tlFilter">
           <button type="button" data-f="all" class="on">전체</button>
           <button type="button" data-f="met">면담</button>
@@ -170,7 +173,7 @@
                   <button type="button" class="dd-toggle tl-more-btn" aria-label="이 기록 메뉴" title="확인서 PDF · 부서로 넘기기">⋯</button>
                   <div class="dd-menu">
                     <button type="button" class="pdf-btn">확인서 PDF</button>
-                    <button type="button" class="to-transfer" data-record="${r.recordId}">부서로 넘기기</button>
+                    <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="to-transfer" data-record="${r.recordId}">부서로 넘기기</button></c:if>
                   </div>
                 </div>
               </div>
@@ -213,7 +216,7 @@
             </div>
           </div>
         </c:forEach>
-        <c:if test="${empty d.records}"><div class="card empty">아직 현장 확인 기록이 없습니다. 위 [현장 확인 결과 입력]으로 첫 기록을 남기세요.</div></c:if>
+        <c:if test="${empty d.records}"><div class="card empty">아직 현장 확인 기록이 없습니다.<c:if test="${not sessionScope.loginMember.overviewUser}"> 위 [현장 확인 결과 입력]으로 첫 기록을 남기세요.</c:if></div></c:if>
         <p class="tl-none muted" id="tlNone" style="display:none">조건에 맞는 기록이 없습니다.</p>
       </div>
       </div>
@@ -243,7 +246,7 @@
       <%-- "분석 반영" 카드는 위 점수 줄(환산 → 보정)과 겹쳐서 뺐다 (1안) --%>
 
       <div class="card">
-        <div class="card-head"><h3>인수인계 메모</h3><button type="button" class="link-muted" id="btnMemo">+ 추가</button></div>
+        <div class="card-head"><h3>인수인계 메모</h3><c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="link-muted" id="btnMemo">+ 추가</button></c:if></div>
         <c:forEach var="m" items="${d.memos}">
           <div class="memo"><b><c:out value="${m.fromNm}"/><c:if test="${not empty m.toNm}"> → <c:out value="${m.toNm}"/> <c:out value="${m.toRank}"/></c:if> · <c:out value="${m.createdAt}"/></b><p><c:out value="${m.memo}"/></p></div>
         </c:forEach>
@@ -257,7 +260,7 @@
           <textarea class="field" name="memo" id="memoText" rows="3" maxlength="500" placeholder="예) 배수구 막힘은 주택과에 사진과 함께 전달했습니다. (500자까지)" style="height:auto;padding:8px 12px"></textarea>
           <div class="f-foot" style="margin-top:8px"><button type="button" class="btn btn-line btn-sm" data-close="#memoForm">취소</button><button type="submit" class="btn btn-primary btn-sm">저장</button></div>
         </form>
-        <button type="button" class="btn btn-line btn-block" id="btnHandover">담당자 변경</button>
+        <c:if test="${not sessionScope.loginMember.overviewUser}"><button type="button" class="btn btn-line btn-block" id="btnHandover">담당자 변경</button></c:if>
       </div>
     </aside>
   </div>
