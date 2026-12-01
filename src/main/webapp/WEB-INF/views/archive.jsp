@@ -144,7 +144,7 @@
   </div>
 
   <%-- 목록 --%>
-  <table class="tbl" id="archiveTbl" data-size="${page.size}" data-rows="${fn:length(page.list)}" data-total="${page.total}">
+  <table class="tbl" id="archiveTbl" data-size="${page.size}" data-page="${page.page}" data-rows="${fn:length(page.list)}" data-total="${page.total}">
     <thead><tr>
       <th class="chk-cell"><label title="전체 선택"><input type="checkbox" id="chkAll"></label></th>
       <th>건물명 / 주소</th><th style="width:96px">구분</th><th>취약 요인</th><th style="width:130px">취약도</th><th style="width:110px">우선순위(추정)</th>
@@ -163,7 +163,7 @@
         <td><span class="score-bar ${r.score >= 80 ? 'lv-red' : r.score >= 60 ? 'lv-orange' : r.score >= 40 ? 'lv-yellow' : 'lv-green'}"><i><b style="width:${r.score}%"></b></i><span>${r.score}</span></span><%-- 2026-11-30 다예 : 점수 옆 "원점수" · "B 환산" · "기존" · "B 폭우" 표시 뺌. 폭우 · 한파는 왼쪽 구분 칸 배지로 보인다 --%></td>
         <td>${r.priorityRank}위</td>
         <%-- 상태 = 신규 / 진행중 / 완료됨. 방문 기록이 있으면 그 결과를 옆에 작게 (부재 · 재방문 필요, 방문 거부, 조사 보류, 재방문 완료) --%>
-        <td><span class="badge ${fn:toLowerCase(r.status)}"><c:out value="${r.statusLabel}"/></span><c:if test="${not empty r.outcomeLabel and r.outcome != 'DONE'}"><small class="muted" style="display:block;margin-top:2px"><c:out value="${r.outcomeLabel}"/></small></c:if></td>
+        <td><span class="badge ${fn:toLowerCase(r.status)}"><c:out value="${r.statusLabel}"/></span><c:if test="${not empty r.outcomeLabel and r.outcome != 'DONE'}"><small class="muted" style="display:block;margin-top:2px;white-space:nowrap"><c:out value="${r.outcomeLabel}"/></small></c:if></td>
         <td class="muted"><c:out value="${r.savedAt}"/></td>
         <td class="row-act">
           <c:choose>
