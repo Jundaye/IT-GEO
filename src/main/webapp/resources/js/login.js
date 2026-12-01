@@ -3,6 +3,9 @@
    전체화면 개편 (2026-12-01, 피그마 "로그인 개편 · 전체화면") :
     - 장면이 화면 전체, 가운데 유리 창(#dlg). 창 색은 하늘 어둠을 따라감 → body[data-tone] = light | dark
     - 배경을 누르면 창이 거의 투명(.is-faint), 창 위에 0.65초 머물거나 창을 누르면 불투명(.is-solid). 입력 중은 CSS :focus-within
+    - 거의 투명할 때는 창이 장면 뒤로 물러난 것처럼 마우스가 창을 지나간다(CSS pointer-events:none) → 돋보기 · 시간 끌기가 창 자리에서도 된다.
+      이때는 창이 마우스를 못 받으므로, 장면(canvas)이 "창 자리 안에서 0.65초 멈춤"을 보고 다시 불투명하게 한다 (dwell)
+    - 배경에서 1.5초 넘게 계속 움직이거나 끌고 있으면 창이 알아서 거의 투명해진다 (bgActive, 0.4초 넘게 멈추면 다시 셈). 입력 중이면 그대로 둔다
     - 로그인 후(body.is-menu) : 바로 가기 메뉴. [취약시설 찾기] 를 누르면 돋보기가 화면 전체로 커진 뒤 map.do 로 */
 (()=>{
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),scene=document.getElementById('scene');
@@ -187,16 +190,23 @@ playBtn.onclick=()=>{playing=!playing;setPlay()};
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{weather=b.dataset.w;document.querySelectorAll('[data-w]').forEach(o=>o.setAttribute('aria-pressed',o===b))});
 // 끌어서 시간 이동 + 돋보기 이동
 let drag=null;
-cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;lens.tx=x;lens.ty=y;lastMove=performance.now()/1000;
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;lens.tx=x;lens.ty=y;lastMove=performance.now()/1000;bgActive();dwell(e);
   if(drag){hour=(drag.h+(x-drag.x)/W*14+24)%24;timeEl.value=hour}});
 cv.addEventListener('pointerdown',e=>{faint();drag={x:e.clientX-cv.getBoundingClientRect().left,h:hour};playing=false;setPlay();cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('pointerup',e=>{drag=null;dwell(e)});cv.addEventListener('pointercancel',()=>drag=null);
 document.getElementById('replay').onclick=()=>{introT=0;lens.r=84};
 // 유리 창 : 배경을 누름 → 거의 투명, 창 위에 0.65초 머묾 · 창을 누름 → 불투명, 창을 떠나면 다시 반투명 (입력 중이면 CSS 가 불투명 유지)
 const dlg=document.getElementById('dlg');let solidT=0;
 function faint(){if(!dlg||finish)return;clearTimeout(solidT);dlg.classList.remove('is-solid');dlg.classList.add('is-faint');
   if(dlg.contains(document.activeElement))document.activeElement.blur()}
 function solid(){dlg.classList.remove('is-faint');dlg.classList.add('is-solid')}
+// 배경에서 계속 움직이는 중 → BG_FAINT_MS 가 지나면 창을 알아서 옅게 (창이 마우스를 받는 동안엔 canvas 로 이벤트가 오지 않으므로 여기 오면 창 밖)
+const BG_FAINT_MS=1500,BG_GAP_MS=400;let bgStart=0,bgLast=-1e9;
+function bgActive(){if(!dlg||finish||dlg.classList.contains('is-faint')||dlg.contains(document.activeElement))return;
+  const now=performance.now();if(now-bgLast>BG_GAP_MS)bgStart=now;bgLast=now;if(now-bgStart>=BG_FAINT_MS){bgLast=-1e9;faint()}}
+// 거의 투명한 창 자리 위 : 움직이는 동안은 장면이 마우스를 받고, 끄는 중이 아닐 때 0.65초 멈추면 창이 앞으로 돌아온다
+function dwell(e){if(!dlg||finish||!dlg.classList.contains('is-faint'))return;clearTimeout(solidT);if(drag)return;
+  const b=dlg.getBoundingClientRect();if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)solidT=setTimeout(solid,650)}
 if(dlg){
   dlg.addEventListener('pointerenter',()=>{clearTimeout(solidT);solidT=setTimeout(solid,650)});
   dlg.addEventListener('pointerleave',()=>{clearTimeout(solidT);dlg.classList.remove('is-solid')});
