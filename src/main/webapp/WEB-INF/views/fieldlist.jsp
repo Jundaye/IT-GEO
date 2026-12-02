@@ -18,8 +18,8 @@
   왼쪽 = 리스트 카드 (||| · 상태 점 · 이름 · 건물 수 · 상태 · ⌄). ⌄ 를 누르면 그 리스트의 건물이 펼쳐지고 오른쪽 지도에 동선이 그려진다.
   오른쪽 = 큰 지도 + 경로 · 소요시간 카드 (이동수단을 바꾸면 api/field/mode.do 로 저장, TMAP 경로는 api/field/walk.do).
   화면 두 가지 (가운데 동그라미 버튼으로 바꾼다, 마지막 선택은 브라우저에 기억) :
-    리스트 크게 (기본, .list-wide) = 넓은 리스트(구분 · 취약 요인 · 취약 가구까지) + 작은 지도(약도) + 지도 아래 경로 카드
-    지도 크게   (.map-wide)       = 좁은 리스트 + 큰 지도 + 지도 위에 뜬 경로 카드
+    리스트 크게 (.list-wide)      = 넓은 리스트(구분 · 취약 요인 · 취약 가구까지) + 작은 지도(약도) + 지도 아래 경로 카드
+    지도 크게   (기본, .map-wide) = 좁은 리스트 + 큰 지도 + 지도 위에 뜬 경로 카드
   이 화면은 저장된 리스트만 보여 준다. 새로 만드는 일(추천받기 · 직접 고르기)은 [+ 새 현장확인 리스트] 의 만들기 화면에서 한다.
 --%>
 <%-- .fx-page : 헤더 아래 남은 높이에 딱 맞춤 (페이지 스크롤 없음, 리스트 칸 안에서만 스크롤). fieldlist.css --%>
@@ -45,7 +45,7 @@
   </div>
   <div class="fl-divider" style="border-bottom:1px solid var(--line);margin:0 0 16px"></div>
 
-  <div class="fx-split list-wide" id="fxSplit">
+  <div class="fx-split map-wide" id="fxSplit">
     <%-- ===== 왼쪽 : 리스트 카드 ===== --%>
     <%-- 제목 줄 · 카드 목록(이 칸 안에서만 스크롤) · 맨 아래 [+] 상자. 카드는 하나씩 떨어진 상자 + 왼쪽 상태 색 띠 --%>
     <div class="fx-side">
@@ -118,13 +118,14 @@
       </div>
 
       <%-- 새 리스트 만들기 (제목 줄 버튼과 같은 일. 리스트 칸 맨 아래에 붙어 있다) --%>
-      <a class="fx-add" href="${ctx}/fieldedit.do?listId=0" title="새 방문 리스트"><span>+</span></a>
+      <%-- .fx-add-size = 리스트 카드 머리와 같은 두 줄(이름 · 건물 수)을 안 보이게 넣어 상자 높이를 카드와 똑같이 맞춘다 --%>
+      <a class="fx-add" href="${ctx}/fieldedit.do?listId=0" title="새 방문 리스트"><span class="fx-add-size" aria-hidden="true"><b>&nbsp;</b><small>&nbsp;</small></span><span class="fx-add-ico">+</span></a>
     </div>
 
     <%-- ===== 가운데 : 리스트 크게 ↔ 지도 크게 ===== --%>
     <div class="fx-toggle-col">
-      <button type="button" class="fx-toggle" id="fxToggle" title="지도 크게 보기" aria-label="지도 크게 보기"><i></i></button>
-      <small class="fx-toggle-tx" id="fxToggleTx">지도 크게</small>
+      <button type="button" class="fx-toggle" id="fxToggle" title="리스트 크게 보기" aria-label="리스트 크게 보기"><i></i></button>
+      <small class="fx-toggle-tx" id="fxToggleTx">리스트 크게</small>
     </div>
 
     <%-- ===== 오른쪽 : 지도 + 경로 · 소요시간 카드 (펼친 리스트 기준) ===== --%>
@@ -298,8 +299,9 @@
     var savedView = null;
     try { savedView = localStorage.getItem(VIEW_KEY); } catch (e) {}
     $split.addClass('fx-noanim');                         /* 처음 그릴 때는 애니메이션 없이 */
-    setView(savedView === 'map', false);                  /* 처음 들어오면 리스트 크게(약도) */
-    applyCols(savedView === 'map');
+    var startWide = savedView !== 'list';                 /* 처음 들어오면 지도 크게. 직접 리스트 크게로 바꾼 적이 있을 때만 리스트 크게 */
+    setView(startWide, false);
+    applyCols(startWide);
     setTimeout(function () { $split.removeClass('fx-noanim'); }, 50);
     measureRc();                                          /* 지도가 없어도(인증 실패) 칸 높이 · 가운데 버튼 위치는 맞춘다 */
     if (map) resizeMap();
