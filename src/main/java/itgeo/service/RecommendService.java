@@ -387,9 +387,9 @@ public class RecommendService {
 		return factorIds;
 	}
 
-	/** 리스트 이름 : "추천 방문 2026-12-01 (기본 B)". 같은 이름이 이미 있으면 뒤에 2, 3 … 을 붙인다 */
+	/** 리스트 이름 : "추천 방문 2026-12-01" (시나리오 이름은 붙이지 않는다). 같은 이름이 이미 있으면 뒤에 2, 3 … 을 붙인다 */
 	private String nextTitle(long userId, RecommendResultTO stored) {
-		String base = TITLE_PREFIX + stored.getTargetDate() + " (" + stored.getScenarioLabel() + ")";
+		String base = TITLE_PREFIX + stored.getTargetDate();
 		Set<String> used = new HashSet<>(fieldDAO.getAutoTitles(userId, base));
 		if (!used.contains(base)) {
 			return base;

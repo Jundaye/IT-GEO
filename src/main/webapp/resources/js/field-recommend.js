@@ -229,7 +229,7 @@ window.FieldRecommend = (function () {
   // =====================================================================
 
   /* 리스트 이름 : 서버(RecommendService.nextTitle)가 붙이는 이름과 같은 꼴. 같은 이름이 있으면 서버가 뒤에 번호를 붙인다 */
-  function listTitle(r) { return '추천 방문 ' + r.targetDate + ' (' + r.scenarioLabel + ')'; }
+  function listTitle(r) { return '추천 방문 ' + r.targetDate; }   /* 시나리오 이름("(기본 B)")은 붙이지 않는다. 서버 RecommendService.nextTitle 과 같은 모양 */
 
   function renderResult() {
     var r = result;

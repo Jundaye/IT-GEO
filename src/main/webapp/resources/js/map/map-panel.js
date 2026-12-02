@@ -84,6 +84,7 @@ window.MapPanel = (function () {
     var avg = scoreAvg(d);
     $('#dScoreItems').html(d.scoreItems.map(function (it) { return scoreRow(it, avg ? avg[it.key] : null, false); }).join(''));
     renderBand(d, avg);
+    renderHero(d);
     if (!C.MODEL_B) $('#dScoreTotal').html('합계 <b>' + b.score + '</b>점');
     else if (b.scoreTarget === false) $('#dScoreTotal').html('세대수가 없는 건물이라 분석 대상이 아닙니다 (우선확인 후보 · 집계 · 순위에서 제외)');
     /* 점수 아래 작은 설명 문장은 ⓘ 안으로 (2026-11-25, 문구 그대로) */
@@ -123,6 +124,17 @@ window.MapPanel = (function () {
     if (d.scenario === 'rain') return C.SCORE_AVG.rain;
     var c = getCriteria ? getCriteria() : {}, ws = C.B_WEIGHTS.map(function (g) { var v = Number(c['weight' + g.key]); return isNaN(v) ? g.def : v; });
     return ws.every(function (v) { return v > 0 && v === ws[0]; }) ? C.SCORE_AVG.base : null;
+  }
+  /* 맨 위 큰 점수 : 이 건물의 취약 점수 (모델 B = 환산 점수, 폭우 = 폭우 기준 점수). 분석 대상이 아닌 건물(세대수 없음)은 숨긴다.
+     아래 총점 띠 · 맨 아래 설명 줄(#dScoreTotal)과 같은 값 */
+  function renderHero(d) {
+    var b = d.building, $h = $('#dScoreHero'), $l = $('#dScoreHeroLbl');
+    var v = C.MODEL_B ? b.displayScore : b.score;
+    if ((C.MODEL_B && b.scoreTarget === false) || v == null || v === '') { $h.empty().prop('hidden', true); $l.empty().prop('hidden', true); return; }
+    var cand = C.MODEL_B ? !!b.candidate : Number(v) >= (C.SCORE_MIN || 80);
+    $h.html('<b class="sc-hero-num">' + esc(v) + '</b><span class="sc-hero-unit">점</span><span class="sc-hero-max">/ 100</span>')
+      .toggleClass('cand', cand).prop('hidden', false);
+    $l.text(C.MODEL_B && d.scenario === 'rain' ? '폭우 기준 취약 점수' : '취약 점수').prop('hidden', false);
   }
   /* 맨 위 총점 띠 (0~100) : 이 건물 점수만큼 채움 + 세로선 "평균 N" · "기준 80", 80 이상이면 오른쪽에 "우선확인 후보" 칩. 아래 범례 한 줄 */
   function renderBand(d, avg) {
