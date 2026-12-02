@@ -28,8 +28,8 @@
   <%-- 필터 (구청 계정은 구 선택칸이 소속 구로 잠김 : ArchiveController 가 gu 를 강제) --%>
   <c:set var="lockGu" value="${sessionScope.loginMember.sggCd}"/>
   <form class="filter-bar" method="get" action="${ctx}/archive.do" id="filterForm">
-    <input type="hidden" name="status" value="${st}">
-    <input type="hidden" name="sort" id="sortField" value="${empty criteria.sort ? 'score' : criteria.sort}">
+    <input type="hidden" name="status" value="${fn:escapeXml(st)}">
+    <input type="hidden" name="sort" id="sortField" value="${fn:escapeXml(empty criteria.sort ? 'score' : criteria.sort)}">
     <select class="field" name="gu" id="selGu" ${not empty lockGu ? 'disabled title="소속 구로 고정됩니다"' : ''}>
       <c:if test="${empty lockGu}"><option value="">전체 구</option></c:if>
       <option value="11530" ${criteria.gu == '11530' ? 'selected' : ''}>구로구</option>
@@ -121,7 +121,7 @@
           <input type="date" class="field" name="savedTo" value="<c:out value='${criteria.savedTo}'/>">
         </div></div>
       <div class="fd-foot">
-        <a class="btn btn-line btn-sm" href="${ctx}/archive.do?status=${st}&gu=${criteria.gu}&sort=${criteria.sort}">초기화</a>
+        <a class="btn btn-line btn-sm" href="${ctx}/archive.do?status=${fn:escapeXml(st)}&gu=${fn:escapeXml(criteria.gu)}&sort=${fn:escapeXml(criteria.sort)}">초기화</a>
         <button type="submit" class="btn btn-primary btn-sm">필터 적용</button>
       </div>
     </div>
@@ -197,7 +197,7 @@
        번호가 많으면 ‹ 1 … 4 5 6 … 20 › 로 줄인다 (처음 · 끝 · 지금 ±1) --%>
   <c:if test="${page.totalPages > 1}">
     <div class="pager" id="archivePager">
-      <c:set var="pqs" value="${ctx}/archive.do?status=${st}&${filterQs}"/>
+      <c:set var="pqs" value="${ctx}/archive.do?status=${fn:escapeXml(st)}&${filterQs}"/>
       <c:if test="${page.page > 1}"><a href="${pqs}&page=${page.page - 1}" aria-label="이전 페이지">‹</a></c:if>
       <c:forEach var="p" begin="1" end="${page.totalPages}">
         <c:choose>

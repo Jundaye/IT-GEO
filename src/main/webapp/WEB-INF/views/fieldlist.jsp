@@ -138,9 +138,9 @@
         <div class="card-head"><h3>경로 · 소요시간</h3><small id="rtCap">리스트를 펼쳐 주세요</small></div>
         <%@ include file="/WEB-INF/views/include/mode-icons.jspf" %>
         <div class="route-modes" id="routeModes">
-          <div data-mode="walk" title="도보 4km/h">${icoWalk}도보<b><span>-</span><small>분</small></b></div>
-          <div data-mode="transit" title="대중교통 15km/h">${icoTransit}대중교통<b><span>-</span><small>분</small></b></div>
-          <div data-mode="car" title="자동차 20km/h">${icoCar}자동차<b><span>-</span><small>분</small></b></div>
+          <div data-mode="walk" title="도보 4km/h">${icoWalk}도보<b><span>-</span><small>분</small><em class="rt-est" hidden>추정</em></b></div>
+          <div data-mode="transit" title="대중교통 15km/h">${icoTransit}대중교통<b><span>-</span><small>분</small><em class="rt-est" hidden>추정</em></b></div>
+          <div data-mode="car" title="자동차 20km/h">${icoCar}자동차<b><span>-</span><small>분</small><em class="rt-est" hidden>추정</em></b></div>
         </div>
         <div class="route-stats">
           <div>이동 거리<b id="rtKm">-</b></div>
@@ -330,6 +330,7 @@
         var m = $(this).data('mode');
         $(this).toggleClass('on', m === cur.mode).find('b > span').text(FM.minutes(cur.km, m));
       });
+      $('#routeModes .rt-est').prop('hidden', false);          /* 세 칸 모두 직선거리 추정 (2026-12-02 QA X-14) */
       var total = FM.minutes(cur.km, cur.mode) + cur.checkMin;
       $('#rtCap').text(cur.start.name + ' 출발 · ' + cur.items.length + '곳 · 직선거리 추정');
       $('#rtKm').text(cur.km + 'km');
@@ -347,6 +348,7 @@
       $('#rtTotal').text(tt(total));
       $('#rtEnd').text(endText(total));
       $('#routeModes > div.on b > span').text(move);
+      $('#routeModes > div.on .rt-est').prop('hidden', true);  /* 고른 수단만 TMAP 실제 값. 나머지 두 칸은 '추정' 표시 그대로 */
       cur.$card.find('.fx-item').each(function (i) {
         var leg = (r.legs || [])[i]; if (!leg) return;
         $(this).find('.leg-min').text(Math.max(1, Math.round(leg.time / 60)));
