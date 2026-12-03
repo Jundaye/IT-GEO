@@ -624,8 +624,8 @@ body.dragging #pano { pointer-events: none; }   /* 손잡이를 끄는 동안 �
 .d-hint { font-weight: 400; font-size: 11px; color: var(--text-3); margin-left: 6px; }
 /* 점수 구성 펼침형 (2차 11-17 K, 시안 B안) : [꺾쇠] 묶음 이름 · 요약 · 막대 · +점수. 묶음 줄을 누르면 아래에 요인별 표 (요인 | 이 건물 | 기준 | 충족) */
 /* 맨 위 = 이 건물의 취약 점수 크게 (.sc-hero). 후보(80점 이상)는 총점 띠와 같은 빨강 */
-/* 제목 줄 : 왼쪽 "점수 구성" · 오른쪽 큰 점수 (글자 밑선 맞춤). 그 아래 줄 = "취약 점수" 라벨 → 총점 띠 */
-.d-body > h4.sc-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+/* 제목 줄 : 왼쪽 "점수 구성" · 오른쪽 큰 점수 (세로 가운데 맞춤). 그 아래 줄 = "취약 점수" 라벨 → 총점 띠 */
+.d-body > h4.sc-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; line-height: 1; }
 .sc-hero { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 400; }
 .sc-hero-lbl { margin: 0; font-size: 13px; color: var(--text-2); }
 .sc-hero-num { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.5px; color: var(--text); font-variant-numeric: tabular-nums; }
